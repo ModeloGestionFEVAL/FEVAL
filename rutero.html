@@ -148,6 +148,15 @@ body::after{content:"";position:fixed;inset:-10%;z-index:-1;pointer-events:none;
 body.lg::before,body.lg::after{display:none}
 @media (prefers-reduced-motion:reduce){body::before,body::after{animation:none}}
 
+/* ---------- Banner de productos (techo del portal) ---------- */
+.shelf{position:relative;overflow:hidden;margin-top:14px;border-radius:16px;background:var(--surface);border:1px solid var(--line);padding:10px 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.shelf{touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.shelf.drag{cursor:grabbing}
+.shelf .trk{display:flex;gap:12px;width:max-content;will-change:transform}
+.shelf img{-webkit-user-drag:none;pointer-events:none}
+.shelf .pi{flex:none;width:84px;height:84px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;padding:6px;box-sizing:border-box;box-shadow:0 2px 8px rgba(12,47,102,.08)}
+.shelf .pi img{max-width:100%;max-height:100%;object-fit:contain}
+.shelf{margin:14px 0 4px}
 </style>
 </head>
 <body>
@@ -193,14 +202,34 @@ function anillo(v,n){var p=n?v/n:0,C=2*Math.PI*36,k=VEND+"|"+DIA,prev=RPREV[k]==
     '<div><div class="rn">'+v+" <small>de "+n+'</small></div><div class="rl"><span class="rp">'+Math.round(p*100)+" %</span> visitados hoy"+(v>=n&&n?" · ¡ruta completa!":" (GPS)")+"</div></div></div>"}
 function esqueleto(k){var h="";for(var i=0;i<k;i++)h+='<div class="skc"><div class="sk" style="width:28px;height:28px;border-radius:50%"></div><div><div class="sk" style="height:14px;width:'+(55+(i*13)%35)+'%"></div><div class="sk" style="height:11px;width:80%;margin-top:8px"></div><div class="sk" style="height:11px;width:40%;margin-top:6px"></div></div></div>';return h}
 function justo(cod){JUST[cod]=1;try{if(navigator.vibrate)navigator.vibrate(60)}catch(e){}setTimeout(function(){delete JUST[cod]},2500)}
+var SHELF=[["6813","MILO ACTIV-GO 150g","Milo"],["3653","NESCAFÉ Cappuccino (8x14g)","Mixes"],["8160","MCKAY Soda light 180g","Soda"],["1179","NESTUM Avena y Arroz 250g","Cereal infantil"],["0728","MCKAY Mini galleta mantequilla 40g","Mini"],["7981","Caldo de Costilla 8 tabletas","Caldos"],["3627","TRENCITO Galleta chocobrownie 120g","Trencito"],["8585","NESCAFE Tradición Dawn Jar 170g","Tradición"],["7969","Sopa para uno Costillas Fideo","Sopas para Uno"],["0232","NESCAFE Ecco 170g","Fina Selección"],["116","Leche condensada NESTLÉ 397g","Condensadas"],["3862","SAHNE NUSS 160g","Sahne-Nuss"],["8079","FITNESS Original 330g","Familiares"],["3012","Base Carne a la cacerola","Bases y Salsas"],["940-0","NIDO 1+ OPTIMUS 700g","Nido"],["3572-0","ALTEZA Frutilla 140g","Alteza"],["8199","MCKAY Niza 150g","McKay"],["9448","KIT KAT Fingers milk 41,5g","Kit Kat"],["3678-0","TRITON Naranja 116g","Triton"],["591","Crema Mariscos","Sopas y Cremas Familiares"],["950","CAPRI Guinda 90g","Capri"],["5866","ZUCOSOS Cereal 30g","Sachet"],["6296","Manjar Doypack 400g","Manjar"],["511","Polvo Hornear Sobre 20g","Imperial Polvos de Hornear"],["5638","NESQUIK OPTISTAR 180g (2)","Nesquik"],["9588","ZUCOSOS Cereal 100g","Bolsas"],["6729","Puré de Papas 187g","Tuco y Puré"],["3692","STARBUCKS Vanilla Latte (4x21,5g)","Starbucks"],["2178","SVELTY Calcio 800g","Svelty"],["4673","Picado NATURNES Carbonada 250g","Picados"]];
+function estante(){var d=new Date(),k=d.getFullYear()*400+d.getMonth()*31+d.getDate(),L=SHELF.slice(k%SHELF.length).concat(SHELF.slice(0,k%SHELF.length));
+  var it=L.map(function(p){return '<div class="pi"><img src="cat/'+esc(p[0])+'.jpg" alt="" title="'+esc(p[1])+'" loading="lazy"></div>'}).join("");
+  return '<div class="shelf" aria-label="Productos Nestlé que vende Feval" role="img"><div class="trk">'+it+it+"</div></div>"}
+/* Banner: avanza solo y se puede arrastrar hacia cualquier lado; al soltar sigue con inercia y vuelve a su ritmo. */
+var SHX=0,SHV=-28,SHRUN=false,SHBASE=-28;
+function moverEstante(){var el=document.querySelector(".shelf"),tr=el&&el.querySelector(".trk");if(!tr||tr.dataset.on)return;tr.dataset.on="1";
+  var red=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches,base=red?0:SHBASE,dr=null,last=performance.now();
+  el.addEventListener("pointerdown",function(e){dr={x:e.clientX,y:e.clientY,t:performance.now(),vx:0,on:false,id:e.pointerId}});
+  el.addEventListener("pointermove",function(e){if(!dr)return;var dx=e.clientX-dr.x,dy=e.clientY-dr.y;
+    if(!dr.on){if(Math.abs(dx)<6||Math.abs(dy)>Math.abs(dx))return;dr.on=true;el.classList.add("drag");try{el.setPointerCapture(dr.id)}catch(er){}}
+    var now=performance.now(),dt=Math.max(1,now-dr.t);SHX+=dx;dr.vx=dx/dt*1000;dr.x=e.clientX;dr.y=e.clientY;dr.t=now});
+  var fin=function(){if(dr&&dr.on)SHV=Math.max(-2200,Math.min(2200,dr.vx));dr=null;el.classList.remove("drag")};
+  el.addEventListener("pointerup",fin);el.addEventListener("pointercancel",fin);el.addEventListener("lostpointercapture",fin);
+  function paso(t){if(!tr.isConnected)return;var dt=Math.min(0.05,(t-last)/1000);last=t;
+    if(!dr||!dr.on){SHV+=(base-SHV)*Math.min(1,dt*1.8);SHX+=SHV*dt}
+    var half=tr.scrollWidth/2;if(half>0){SHX=SHX%half;if(SHX>0)SHX-=half}
+    tr.style.transform="translate3d("+SHX.toFixed(1)+"px,0,0)";requestAnimationFrame(paso)}
+  requestAnimationFrame(paso)}
 function render(){var m=document.getElementById("main");
   if(MAP&&!(view==="ruta"&&MAPA))quitarMapa();
   m.innerHTML=view==="ruta"?vRuta():vEquipo();
+  if(PUEDE)moverEstante();
   var fg=m.querySelector(".ring .fgc");if(fg)requestAnimationFrame(function(){requestAnimationFrame(function(){fg.style.strokeDashoffset=fg.getAttribute("data-to")})});
   if(view==="ruta"&&MAPA)dibujarMapa()}
 
 /* ---------- Equipo ---------- */
-function vEquipo(){var h=(VOL?'<h2>Hola, '+esc(String(SES.n).split(" ")[0])+"</h2>":"<h2>Rutero</h2>")+'<p class="sub">Elige un vendedor para ver sus clientes de lunes a viernes, en orden y con la ubicación de cada uno.</p>';
+function vEquipo(){var h=(VOL?estante()+'<h2>Hola, '+esc(String(SES.n).split(" ")[0])+"</h2>":"<h2>Rutero</h2>")+'<p class="sub">Elige un vendedor para ver sus clientes de lunes a viernes, en orden y con la ubicación de cada uno.</p>';
   if(!eq.vend.length)return h+'<div class="card">'+esqueleto(4)+"</div>";
   var sups=(eq.sups&&eq.sups.length?eq.sups:[]).slice();
   eq.vend.forEach(function(v){if(sups.indexOf(v.sup)<0)sups.push(v.sup||"Sin supervisor")});
@@ -272,7 +301,7 @@ function irURL(c){
   if(c.la!=null&&c.src!=="dudosa")return "https://www.google.com/maps/dir/?api=1&destination="+c.la+","+c.lo;
   if(c.q)return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(c.q+" "+c.com);
   return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(c.dir+", "+c.com+", Chile")}
-function vRuta(){var h=VDR?'<h2>Hola, '+esc(String(SES.n).split(" ")[0])+'</h2><p class="sub">Tu ruta. Al llegar a cada cliente abre la app: si estás a '+((DATA&&DATA.radio)||50)+' m o menos, queda en verde.</p>':'<button type="button" class="back" data-act="equipo">‹ Vendedores</button><h2>'+esc(VEND)+"</h2>";
+function vRuta(){var h=VDR?estante()+'<h2>Hola, '+esc(String(SES.n).split(" ")[0])+'</h2><p class="sub">Tu ruta. Al llegar a cada cliente abre la app: si estás a '+((DATA&&DATA.radio)||50)+' m o menos, queda en verde.</p>':'<button type="button" class="back" data-act="equipo">‹ Vendedores</button><h2>'+esc(VEND)+"</h2>";
   if(!DATA)return h+'<div class="card">'+(ERR?"<p>"+esc(ERR)+'</p><div><button type="button" class="btn small" data-act="vend" data-v="'+esc(VEND)+'">Reintentar</button></div>':'<p class="empty" style="margin:0 0 6px">Cargando la ruta…</p>'+esqueleto(5)+'')+"</div>";
   h+='<p class="sub">'+DATA.cli.length+" clientes activos en la maestra"+(ERR?" · sin conexión, mostrando la última copia":"")+"</p>";
   h+='<div class="days">'+DC.map(function(d,i){return '<button type="button" data-act="dia" data-d="'+i+'" aria-pressed="'+(i===DIA)+'">'+d+"<small>"+delDia(i).length+"</small></button>"}).join("")+"</div>";
