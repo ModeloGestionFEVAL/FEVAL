@@ -270,6 +270,9 @@ nav.tabs a,nav.tabs button{font-size:12px;padding:10px 2px}
 @media(max-width:380px){.dg.g3 b{font-size:12px}.dg.g3 span{font-size:10px}}
 .kp div.go{border:2px solid var(--gold);background:var(--gold-soft);padding:5px 6px}.kp div.go span{color:var(--gold);font-weight:700}
 nav.tabs{border-top:2px solid var(--gold)}nav.tabs button[aria-current="page"]{background:var(--gold-soft);color:var(--ink);box-shadow:inset 0 0 0 2px var(--gold);font-weight:800}
+.hbars{display:flex;gap:10px;align-items:flex-end;height:96px;padding-top:4px}.hbars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px}.hbars i{display:block;width:100%;max-width:46px;background:var(--accent);border-radius:6px 6px 2px 2px}.hv{font-size:11px;font-weight:700}.hm{font-size:11px;color:var(--muted);text-transform:capitalize}
+.hnow{border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;font-size:13px}.hnow.ok{background:var(--good-soft);color:var(--good)}.hnow.no{background:var(--warn-soft);color:var(--warn)}.hnow small{font-size:11px;opacity:.9}
+.hcat{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}.hcat span{font-size:11px;color:var(--muted)}.hcat b{font-size:13px;display:block}
 </style>
 </head>
 <body>
@@ -500,6 +503,14 @@ function vCliente(){var c=DATA?DATA.cli.filter(function(x){return x.c===CLI})[0]
     fila("Días de visita",c.d.map(function(r,i){return r?DIAS[i]:""}).filter(Boolean).join(", "))+fila("Frecuencia",c.fr)+fila("Cluster",c.cl)+
     fila("Ubicación",c.la!=null?(c.src==="form"?"Punto marcado por el vendedor":c.src==="dudosa"?"Dudosa (revisar)":"Dirección del ERP"):c.g?"Solo enlace de Google Maps":"Sin ubicación")+
     (!c.hor&&!c.tel?'<p class="sub" style="margin:0">Este cliente no tiene registro en el formulario de clientes: faltan horario y teléfono.</p>':"")+"</section>";
+  if(c.h&&DATA&&DATA.hist){var HM=DATA.hist.meses||[],HC=DATA.hist.cats||[],mx=Math.max.apply(null,c.h.m.concat([1])),per=HM.length?HM[0]+"–"+HM[HM.length-1]:"";
+    h+='<section class="card avc"><div class="avt"><h3>Historial de compra</h3><span class="sub">'+esc(per)+'</span></div>'+
+      '<div class="avrow" style="gap:8px;align-items:baseline"><span class="avbig">'+pesos(c.h.p)+'</span><span class="sub">al mes en promedio</span></div>'+
+      '<div class="hbars">'+c.h.m.map(function(v,i){return '<div><span class="hv">'+mm(v).replace(" M","M")+'</span><i style="height:'+Math.max(4,Math.round(v/mx*64))+'px"></i><span class="hm">'+esc(HM[i]||"")+"</span></div>"}).join("")+"</div>";
+    if(AV&&AV.hayVentas&&c.h.p>0){var dh0=AV.dh||{tot:1,pas:0},esp0=dh0.tot?dh0.pas/dh0.tot:0,mes0=x?x.m:0,pp=mes0/c.h.p,ok0=esp0?pp>=esp0*0.9:pp>0;
+      h+='<div class="hnow '+(ok0?"ok":"no")+'"><span>Este mes lleva <b>'+pesos(mes0)+"</b> · "+Math.round(pp*100)+"% de su promedio</span><small>"+(esp0?"A esta altura del mes debería ir en ~"+pesos(c.h.p*esp0)+" ("+Math.round(esp0*100)+"%)":"")+"</small></div>"}
+    if(HC.length)h+='<div class="hcat">'+HC.map(function(n,i){var v=c.h.ca[i]||0,p=c.h.p?v/c.h.p:0;return '<div><span>'+esc(n)+'</span><b>'+pesos(v)+'</b><div class="bar2" style="margin-top:2px;height:6px"><i style="height:6px;width:'+Math.min(100,p*100)+'%;background:var(--gold)"></i></div></div>'}).join("")+"</div>"+'<span class="hint">Promedio mensual por categoría en el mismo periodo.</span>';
+    h+="</section>"}
   if(A.hayVentas)h+='<div class="avgrid" style="margin-top:12px"><div class="card" style="margin:0"><span>ESTE MES</span><b style="color:'+(x&&x.m>0?"var(--good)":"var(--warn)")+'">'+(x&&x.m>0?"Compró ✓":"Sin compra")+'</b></div><div class="card" style="margin:0"><span>COMPRAS MES</span><b>'+pesos(x?x.m:0)+'</b></div><div class="card" style="margin:0"><span>ÚLTIMA</span><b>'+(x&&x.u?esc(fcorta(x.u)):"—")+"</b></div></div>";
   // cobertura
   h+='<section class="card avc">';
