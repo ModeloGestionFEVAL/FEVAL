@@ -248,6 +248,26 @@ table.pay tr.me td{background:var(--accent-soft);font-weight:800}table.pay tr.me
 .fp ul{margin:8px 0 0;padding:0;list-style:none;font-size:13px}.fp li{padding:5px 0;border-bottom:1px dotted var(--line)}.fp li:last-child{border:0}.fp li.y{font-weight:700}.fp li.y b{color:var(--good)}
 details.qc summary{cursor:pointer}details.qc p{margin:10px 0 0;font-size:14px}
 nav.tabs a,nav.tabs button{white-space:nowrap;font-size:13px;padding:12px 2px}nav.tabs .wrap{gap:2px}
+
+/* v30: más compacto en el teléfono */
+.brand{font-size:13px;gap:8px}.logo{height:30px}.brand small{font-size:11px}
+h2{font-size:19px}h3,.avc h3{font-size:15px}
+.card{padding:12px;gap:8px}
+.avhero{padding:14px;border-radius:14px}.avn{font-size:21px}.avf{font-size:12px}.avk{font-size:11px}.avchip{font-size:11px!important;padding:4px 8px!important}
+.avbig{font-size:21px}.avrit{font-size:12px}.sub{font-size:12px}
+.pill{min-width:0;padding:2px 7px;font-size:11px}
+.dc{padding:10px;gap:6px}.dc.t{padding:10px 12px}.dh b{font-size:14px}.dc.t .dh b{font-size:15px}
+.dg{gap:4px 10px}.dg span{font-size:11px}.dg b{font-size:13px}.dc.t .dg b{font-size:14px}
+.dg .rrhl.go{padding:4px 6px}
+.kp{gap:6px}.kp div{padding:7px 8px}.kp span{font-size:10px}.kp b{font-size:12px}
+.bono{padding:14px}.bono b{font-size:22px}.bono span{font-size:12px}.split div{padding:8px 10px}.split span{font-size:12px}.split b{font-size:14px}
+.res{padding:10px 12px}.res b{font-size:16px}.foc{padding:10px 12px}.foc b{font-size:14px}.foc p{font-size:12px}
+table.pay{font-size:13px}table.pay td{padding:5px 6px}
+.fr2 .t{font-size:13px}.clb b{font-size:14px}.ct{font-size:13px}.fp ul{font-size:12px}
+.lnkb{font-size:14px;padding:10px 12px;min-height:40px}
+.dg b,.kp b,.avbig{overflow-wrap:anywhere}
+nav.tabs a,nav.tabs button{font-size:12px;padding:10px 2px}
+@media(max-width:380px){.dg.g3 b{font-size:12px}.dg.g3 span{font-size:10px}}
 </style>
 </head>
 <body>
@@ -355,6 +375,7 @@ function pctx(x){return x==null?"—":(x*100).toFixed(1).replace(".",",")+"%"}
 function n0(x){return Math.round(x||0).toLocaleString("es-CL")}
 function n1(x){return Math.ceil((x||0)-1e-9).toLocaleString("es-CL")}
 function mm(n){n=n||0;return "$"+(n/1e6).toFixed(n>=1e7?1:2).replace(".",",")+" M"}
+function mc(n){return (n||0)>=1e6?mm(n):pesos(n)}
 function clsA(p,esp){return p>=esp?"p-ok":p>=esp*0.9?"p-mid":"p-bad"}
 function pclsA(p){return p==null?"p-mid":p>=1?"p-ok":p>=0.8?"p-mid":"p-bad"}
 function estA(a,t){return t&&a>=t?["p-ok","✓ Cumple"]:["p-bad","No cumple"]}
@@ -376,7 +397,7 @@ function calcA(){var A=AV,dh=A.dh||{tot:0,pas:0,rest:0},M=A.meta||{},mc=M.cat||{
 function metaA(r){return r.rra>=r.rr100&&r.rra>0?{a:"go",c:""}:{a:"",c:"go"}}
 function ordA(rows){return rows.filter(function(r){return r.c.k==="tot"}).concat(rows.filter(function(r){return r.c.k!=="tot"}))}
 function kpiCardsA(rows,esp){return '<div class="narrow">'+ordA(rows).map(function(r){var m=metaA(r);return '<div class="dc'+(r.c.k==="tot"?" t":"")+'"><div class="dh"><b>'+(r.c.k==="tot"?'TOTAL<small>todas las categorías</small>':r.c.n)+'</b><span><span class="pill '+clsA(r.av,esp)+'">'+pctx(r.av)+'</span> <span class="pill '+pclsA(r.proy)+'">RR '+pctx(r.proy)+'</span></span></div>'+
-  '<div class="dg"><div><span>Venta</span><b>'+mm(r.v)+'</b></div><div><span>Target</span><b>'+mm(r.t)+'</b></div><div class="rrhl '+m.a+'"><span>RR actual</span><b>'+pesos(r.rra)+'</b></div><div><span>RR target</span><b>'+pesos(r.rrt)+'</b></div><div class="rrhl '+m.c+'"><span>RR al 100%</span><b>'+pesos(r.rr100)+'</b></div><div><span>Faltan</span><b>'+(r.t&&r.v>=r.t?"✓":mm(Math.max(0,r.t-r.v)))+"</b></div></div></div>"}).join("")+"</div>"}
+  '<div class="dg"><div><span>Venta</span><b>'+mm(r.v)+'</b></div><div><span>Target</span><b>'+mm(r.t)+'</b></div><div class="rrhl '+m.a+'"><span>RR actual</span><b>'+mc(r.rra)+'</b></div><div><span>RR target</span><b>'+mc(r.rrt)+'</b></div><div class="rrhl '+m.c+'"><span>RR al 100%</span><b>'+mc(r.rr100)+'</b></div><div><span>Faltan</span><b>'+(r.t&&r.v>=r.t?"✓":mm(Math.max(0,r.t-r.v)))+"</b></div></div></div>"}).join("")+"</div>"}
 function kpiTableA(rows,esp){return kpiCardsA(rows,esp)+'<div class="tw wide"><table class="kt" style="min-width:640px"><thead><tr><th>KPI</th><th>Venta</th><th>Target</th><th>Avance</th><th>RR<br>actual</th><th>RR<br>target</th><th>RR<br>proyección</th><th>RR<br>al 100%</th></tr></thead><tbody>'+
   ordA(rows).map(function(r){var m=metaA(r);return '<tr class="'+(r.c.k==="tot"?"tot":"")+'"><td>'+r.c.n+"</td><td>"+pesos(r.v)+"</td><td>"+pesos(r.t)+'</td><td><span class="pill '+clsA(r.av,esp)+'">'+pctx(r.av)+'</span></td><td class="rrt '+m.a+'">'+pesos(r.rra)+"</td><td>"+pesos(r.rrt)+'</td><td><span class="pill '+pclsA(r.proy)+'">'+pctx(r.proy)+'</span></td><td class="rrt '+m.c+'">'+pesos(r.rr100)+"</td></tr>"}).join("")+"</tbody></table></div>"}
 function kpiBlockA(e,esp,extra){var x=e.x,st=estA(e.a,e.t);
