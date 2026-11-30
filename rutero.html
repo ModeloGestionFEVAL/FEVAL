@@ -190,6 +190,7 @@ body.lg::before,body.lg::after{display:none}
 .avfi.ok{background:var(--good-soft)}.avfi.no{background:var(--warn-soft);border:1px dashed var(--warn)}
 .avfi em{font-style:normal;font-size:13px;font-weight:700}.avfi.ok em{color:var(--good)}.avfi.no em{color:var(--warn)}
 .back{background:none;border:0;color:var(--accent);font:600 15px var(--body);padding:6px 0;cursor:pointer}
+.avcat{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.avcat div{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}.avcat span{font-size:12px;color:var(--muted)}.avcat b{font-size:16px}.avcat small{font-size:11px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -279,7 +280,12 @@ function vAvance(){var h=estante();
   h+=heroAv(chip(dh.rest===1?"Queda 1 día hábil":"Quedan "+dh.rest+" días hábiles")+(A.act?chip("Venta al "+esc(fcorta(A.act.slice(0,10)))+" "+esc(A.act.slice(11,16)),"g"):""));
   // Venta
   h+='<section class="card avc"><div class="avt"><h3>Venta del mes</h3>'+(A.ud?'<span class="sub">último día con venta '+esc(fcorta(A.ud[0]))+"</span>":"")+"</div>";
-  if(!A.hayVentas)h+='<p class="sub" style="margin:0">Todavía no hay venta cargada para este mes. Aparece sola apenas llegue desde el sistema de venta.</p>';
+  if(!A.hayVentas){var mv0=A.meta&&A.meta.venta,ct=A.meta&&A.meta.cat;
+    if(mv0){h+='<div class="avrow" style="gap:8px;align-items:baseline"><span class="avbig">'+pesos(mv0)+'</span><span class="sub">tu objetivo de venta del mes</span></div>'+
+      '<div class="avgrid" style="grid-template-columns:1fr 1fr"><div><span>POR DÍA</span><b>'+(dh.rest?pesos(mv0/dh.rest):"—")+'</b></div><div><span>DÍAS HÁBILES</span><b>'+dh.rest+'</b></div></div>';
+      if(ct)h+='<div class="avcat">'+[["cho","Chocolates"],["gal","Galletas"],["caf","Café"],["otr","Resto"]].map(function(k){var v=ct[k[0]];return v?'<div><span>'+k[1]+'</span><b>'+pesos(v)+'</b><small>'+(dh.rest?pesos(v/dh.rest)+" por día":"")+'</small></div>':""}).join("")+'</div>';
+      h+='<p class="sub" style="margin:8px 0 0;font-size:12px">La venta aparece sola apenas llegue desde el sistema de venta.</p>'}
+    else h+='<p class="sub" style="margin:0">Todavía no hay venta cargada para este mes. Aparece sola apenas llegue desde el sistema de venta.</p>'}
   else{var mv=A.meta.venta,p=mv?A.venta/mv:null,dif=p!=null?Math.round((p-esp)*100):null,falta=mv?Math.max(0,mv-A.venta):null;
     h+='<div class="avrow">'+anilloAv(p||0,p!=null?Math.round(p*100)+"%":"—","var(--gold)")+'<div class="avcol"><span class="avbig">'+pesos(A.venta)+'</span><span class="sub">'+(mv?"de "+pesos(mv)+" de objetivo":"Tu gerente aún no carga la meta del mes")+"</span>"+
       (dif!=null?'<span class="avrit" style="color:'+(dif>=0?"var(--good)":"var(--bad)")+'">'+(dif>=0?Math.abs(dif)+" pts sobre":Math.abs(dif)+" pts bajo")+" el ritmo del mes</span>":"")+"</div></div>";
