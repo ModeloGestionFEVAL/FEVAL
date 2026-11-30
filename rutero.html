@@ -413,7 +413,7 @@ function vBono(){var h=estante();if(!AV)return h+'<div class="card">'+(AVERR?"<p
   function tres(mx,pro){var d=pro-mx;return '<div class="dg g3"><div><span>Al 100% ganas</span><b>'+pesos(mx)+'</b></div><div><span>Proyectado ganas</span><b>'+pesos(pro)+'</b></div><div class="'+(d<0?"neg":"pos")+'"><span>'+(d<0?"Estás perdiendo":d>0?"Ganas extra":"No pierdes")+'</span><b>'+(d<0?"−"+pesos(-d):d>0?"+"+pesos(d):"$0")+"</b></div></div>"}
   var perSO=0,R2=ordA(R.rows).filter(function(r){return r.t});R2.forEach(function(r){perSO+=r.pro-r.mx});
   h+='<section class="card avc"><div class="avt"><h3>Ventas</h3><span class="sub">70 % del variable · '+pesos(R.pool)+'</span></div><span class="hint">El % de cada línea es la parte de los '+pesos(R.pool)+' que paga.</span>'+R2.map(function(r){
-    return '<div class="dc'+(r.c.k==="tot"?" t":"")+'"><div class="dh"><b>'+(r.c.k==="tot"?"TOTAL":r.c.n)+' ('+(r.mx/R.pool*100).toFixed(1).replace(".",",")+' %)</b><span class="pill '+pclsA(r.proy)+'">'+(r.proy>=1?"✓ ":"")+'RR '+pctx(r.proy)+'</span></div>'+tres(r.mx,r.pro)+"</div>"}).join("")+
+    return '<div class="dc"><div class="dh"><b>'+(r.c.k==="tot"?"Total":r.c.n)+' ('+(r.mx/R.pool*100).toFixed(1).replace(".",",")+' %)</b><span class="pill '+pclsA(r.proy)+'">'+(r.proy>=1?"✓ ":"")+'RR '+pctx(r.proy)+'</span></div>'+tres(r.mx,r.pro)+"</div>"}).join("")+
     '<div class="res '+(perSO<0?"neg":"pos")+'"><span>'+(perSO<0?"En ventas estás perdiendo":"En ventas estás ganando extra")+'</span><b>'+(perSO<0?"−"+pesos(-perSO):"+"+pesos(perSO))+"</b></div></section>";
   var TK=MB.tk,TR=R.rows.filter(function(r){return r.c.k===TK})[0];if(!TR||!TR.t){TK="tot";TR=R.rows[R.rows.length-1]}
   var TQ=TR.proy==null?-1:Math.min(110,Math.floor(TR.proy*100+1e-9)),rowsT="";
