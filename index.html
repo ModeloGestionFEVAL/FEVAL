@@ -300,6 +300,21 @@ body.lg #lgov{display:block;position:fixed;inset:0;z-index:2;pointer-events:none
 .rpls.g{stroke:#e6c77f}.rpls.b{stroke:#9fc0ff}
 @keyframes rpls{0%{transform:scale(1);opacity:.9}100%{transform:scale(3.4);opacity:0}}
 @media (prefers-reduced-motion:reduce){.lgroute,.rpls{animation:none}.lgroute{stroke-dashoffset:0}}
+
+/* ---------- Ingreso liviano (sin parpadeos) ---------- */
+body.lg #lgbg{background:radial-gradient(70vmax 70vmax at 0% 0%,rgba(43,95,184,.45),transparent 60%),radial-gradient(60vmax 60vmax at 100% 100%,rgba(184,148,74,.25),transparent 60%),radial-gradient(45vmax 45vmax at 60% 55%,rgba(91,63,160,.16),transparent 60%),radial-gradient(120% 80% at 20% 0%,#163a78 0%,#0a1f45 45%,#050d1c 100%)}
+#lgbg .glow,#lgov{display:none!important}
+#lgbg .st{animation:none!important}
+#lgbg .lgroute{stroke-dasharray:1600;stroke-dashoffset:1600;opacity:.85;animation:lgonce 3.2s ease-out .3s forwards!important}
+#lgbg .lgroute.r2{stroke:#7fa6e8;opacity:.6;animation-delay:1s!important}
+@keyframes lgonce{to{stroke-dashoffset:0}}
+#lgbg .tws{position:absolute;width:3px;height:3px;border-radius:50%;background:#f3dfad;box-shadow:0 0 6px 1px rgba(243,223,173,.7);opacity:.2;animation:tws 4s ease-in-out infinite;will-change:opacity}
+@keyframes tws{0%,100%{opacity:.15}50%{opacity:.95}}
+.lgcard{background:rgba(8,18,40,.84)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.lglogo{animation:none!important}
+.lgbtn::after{animation:none!important;display:none}
+.pad button{transition:transform .08s!important}
+@media (prefers-reduced-motion:reduce){#lgbg .tws{animation:none}#lgbg .lgroute{animation:none!important;stroke-dashoffset:0}}
 </style>
 </head>
 <body>
@@ -330,23 +345,21 @@ Run.prototype.withFailureHandler=function(h){return new Run(this.s,h)};
 ["getConfig","setConfig","guardarSalida","historial","getClientes"].forEach(function(m){Run.prototype[m]=function(){var s=this.s,f=this.f;api(m,[].slice.call(arguments)).then(function(r){if(s)s(r)},function(e){if(f)f(e)})}});
 var GS=new Run(null,null);
 function lgFondo(){var bg=document.getElementById("lgbg");if(!bg||bg.dataset.ok)return;bg.dataset.ok="1";
-  var seed=11,rnd=function(){seed=(seed*16807)%2147483647;return (seed-1)/2147483646},st="",i,c,x,y,r,cls,G=[];
-  for(i=0;i<260;i++){x=-120+rnd()*1240;y=-120+rnd()*940;r=0.6+Math.pow(rnd(),2)*2.4;c=rnd();cls=c<0.3?"sg":c<0.8?"sb":"sw";
-    var tw=rnd()<0.45;st+='<circle class="st '+cls+(tw?" tw":"")+'" cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+r.toFixed(2)+'"'+(tw?' style="animation-delay:'+(rnd()*5).toFixed(2)+"s;animation-duration:"+(2.5+rnd()*4).toFixed(2)+'s"':"")+"/>";
-    if(cls==="sg"&&r>1.2&&x>330&&x<670&&y>560&&y<690&&G.length<5)G.push([x,y])}
-  G.sort(function(a,b){return a[0]-b[0]});
-  var ln=G.length>2?'<path class="cst" d="M'+G.map(function(p){return p[0].toFixed(0)+" "+p[1].toFixed(0)}).join(" L")+'"/>':"";
+  /* Rendimiento: el cielo y las rutas son un dibujo QUIETO (se pinta una sola vez). Solo se animan unas pocas
+     estrellas y pines con opacidad/transform, que el teléfono resuelve sin redibujar la pantalla. */
+  var seed=11,rnd=function(){seed=(seed*16807)%2147483647;return (seed-1)/2147483646},st="",i,c,x,y,r,cls;
+  for(i=0;i<170;i++){x=-60+rnd()*1120;y=-60+rnd()*820;r=0.6+Math.pow(rnd(),2)*2.2;c=rnd();cls=c<0.3?"sg":c<0.8?"sb":"sw";
+    st+='<circle class="st '+cls+'" cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+r.toFixed(2)+'"/>'}
   var R1=[[300,640],[380,590],[420,610],[470,540],[540,560],[590,480],[520,420],[600,360],[660,300],[600,230],[650,160],[720,110]],
       R2=[[700,660],[640,600],[610,620],[560,470],[480,450],[430,380],[380,330],[450,260],[400,190],[340,150],[300,80]];
   var pth=function(A){return "M"+A.map(function(p){return p[0]+" "+p[1]}).join(" L")};
-  var pins=function(A,c){return A.map(function(p,k){return k%2?"":'<circle class="rpin '+c+'" cx="'+p[0]+'" cy="'+p[1]+'" r="4"/><circle class="rpls '+c+'" cx="'+p[0]+'" cy="'+p[1]+'" r="4" style="animation-delay:'+(k*0.4).toFixed(1)+'s"/>'}).join("")};
-  var rutas='<path class="lgroute" d="'+pth(R1)+'"/><path class="lgroute r2" d="'+pth(R2)+'"/>'+pins(R1,"g")+pins(R2,"b");
-  bg.innerHTML='<div class="glow g1"></div><div class="glow g2"></div><div class="glow g3"></div><svg viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice"><g class="sky">'+ln+st+"</g>"+rutas+"</svg>";
-  var ov=document.createElement("div");ov.id="lgov";ov.setAttribute("aria-hidden","true");
-  ov.innerHTML='<svg viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice">'+rutas+"</svg>";document.body.appendChild(ov)}
+  var pins=function(A,cl){return A.map(function(p,k){return k%2?"":'<circle class="rpin '+cl+'" cx="'+p[0]+'" cy="'+p[1]+'" r="4"/>'}).join("")};
+  var tw="";for(i=0;i<14;i++){tw+='<i class="tws" style="left:'+(4+rnd()*92).toFixed(1)+'%;top:'+(3+rnd()*94).toFixed(1)+'%;animation-delay:'+(rnd()*4).toFixed(2)+'s;animation-duration:'+(3+rnd()*3).toFixed(2)+'s"></i>'}
+  bg.innerHTML='<svg viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+st+'<path class="lgroute" d="'+pth(R1)+'"/><path class="lgroute r2" d="'+pth(R2)+'"/>'+pins(R1,"g")+pins(R2,"b")+"</svg>"+tw}
 function lgSaludo(){var h=new Date().getHours();return h<12?"Buenos días":h<20?"Buenas tardes":"Buenas noches"}
 function vLogin(){
-  if(NOMS===null){NOMS="cargando";api("nombres").then(function(r){NOMS=r||[];if(!sesion())render()},function(){NOMS="error";if(!sesion())render()})}
+  if(NOMS===null){var cn=load("fe_noms");NOMS=cn&&cn.length?cn:"cargando";
+    api("nombres").then(function(r){r=r||[];var cambio=JSON.stringify(r)!==JSON.stringify(NOMS);NOMS=r;save("fe_noms",r);if(cambio&&!sesion())render()},function(){if(NOMS==="cargando"){NOMS="error";if(!sesion())render()}})}
   lgFondo();setTimeout(function(){LGIN=true},900);var lg=document.querySelector("header .logo"),src=lg?lg.getAttribute("src"):"";
   var h='<div class="lgbox'+(LGIN?" noin":"")+'"><div class="lghead">'+(src?'<span class="lglogo"><img src="'+src+'" alt="FEVAL"></span>':"")+
     '<h1>Modelo Gestión FEVAL</h1><p><span class="lghi">'+lgSaludo()+'</span> · Fuerza de venta Canal Tradicional</p></div><div class="lgcard">';
