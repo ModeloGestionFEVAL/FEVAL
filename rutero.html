@@ -493,7 +493,13 @@ function vCliente(){var c=DATA?DATA.cli.filter(function(x){return x.c===CLI})[0]
   if(hi>=0&&c.d[hi]){var L=secuenciar(delDia(hi),null,SEQ.INI).r;L.forEach(function(o,i){if(o.c.c===c.c)seq=i+1})}
   var dd=c.d.map(function(r,i){return r?DC[i]:""}).filter(Boolean);
   h+='<section class="card avc"><h2 style="margin:0">'+esc(c.n)+'</h2><span class="sub">Cód. '+esc(c.c)+(c.dir?" · "+esc(c.dir):"")+(c.com?", "+esc(c.com):"")+'</span><div class="avchips2">'+
-    (dd.length?chip("Visita "+esc(dd.join(" ")),"b"):"")+(seq>0?chip("#"+seq+" en tu ruta de hoy","b"):"")+(c.hor?chip("Pedidos "+esc(c.hor),"b"):"")+'</div><div class="act"><a class="btn small" target="_blank" rel="noopener" href="'+esc(irURL(c))+'">Cómo llegar</a></div></section>';
+    (dd.length?chip("Visita "+esc(dd.join(" ")),"b"):"")+(seq>0?chip("#"+seq+" en tu ruta de hoy","b"):"")+(c.hor?chip("Pedidos "+esc(c.hor),"b"):"")+'</div><div class="act"><a class="btn small" target="_blank" rel="noopener" href="'+esc(irURL(c))+'">Cómo llegar</a>'+
+    (c.tel&&c.tel.replace(/\D/g,"").length>=8?'<a class="btn ghost small" href="tel:'+esc(c.tel.replace(/[^\d+]/g,""))+'">Llamar</a>':"")+'</div></section>';
+  var fila=function(k,v){return v?'<div class="avsplit avline"><span class="sub">'+k+"</span><b style=\"text-align:right\">"+esc(v)+"</b></div>":""};
+  h+='<section class="card avc"><h3>Datos del cliente</h3>'+fila("Nombre de fantasía",c.fa&&norm(c.fa)!==norm(c.n)?c.fa:"")+fila("Teléfono",c.tel)+fila("Recepción de pedidos",c.hor)+fila("Colación",c.col&&!/^no$/i.test(c.col)?c.col:"")+fila("Referencia",c.ref)+
+    fila("Días de visita",c.d.map(function(r,i){return r?DIAS[i]:""}).filter(Boolean).join(", "))+fila("Frecuencia",c.fr)+fila("Cluster",c.cl)+
+    fila("Ubicación",c.la!=null?(c.src==="form"?"Punto marcado por el vendedor":c.src==="dudosa"?"Dudosa (revisar)":"Dirección del ERP"):c.g?"Solo enlace de Google Maps":"Sin ubicación")+
+    (!c.hor&&!c.tel?'<p class="sub" style="margin:0">Este cliente no tiene registro en el formulario de clientes: faltan horario y teléfono.</p>':"")+"</section>";
   if(A.hayVentas)h+='<div class="avgrid" style="margin-top:12px"><div class="card" style="margin:0"><span>ESTE MES</span><b style="color:'+(x&&x.m>0?"var(--good)":"var(--warn)")+'">'+(x&&x.m>0?"Compró ✓":"Sin compra")+'</b></div><div class="card" style="margin:0"><span>COMPRAS MES</span><b>'+pesos(x?x.m:0)+'</b></div><div class="card" style="margin:0"><span>ÚLTIMA</span><b>'+(x&&x.u?esc(fcorta(x.u)):"—")+"</b></div></div>";
   // cobertura
   h+='<section class="card avc">';
