@@ -274,6 +274,7 @@ nav.tabs{border-top:2px solid var(--gold)}nav.tabs button[aria-current="page"]{b
 .hnow{border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;font-size:13px}.hnow.ok{background:var(--good-soft);color:var(--good)}.hnow.no{background:var(--warn-soft);color:var(--warn)}.hnow small{font-size:11px;opacity:.9}
 .hcat{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}.hcat span{font-size:11px;color:var(--muted)}.hcat b{font-size:13px;display:block}
 .btn.gold{background:var(--gold);color:#fff;border-color:var(--gold)}
+.btn.ubq{background:var(--gold-soft);border-color:var(--gold);color:var(--ink)}
 </style>
 </head>
 <body>
@@ -651,8 +652,24 @@ function etaHTML(c){var x=ORD&&ORD.m[c.c];if(!x||x.eta==null)return "";
   return '<div class="ds">Llegada estimada <b>~'+sqHora(x.eta)+"</b>"+(x.tarde?' <span class="tag b">Después del cierre ('+sqHora(sqVentana(c)[1])+")</span>":"")+(x.fuera&&!x.tarde?' <span class="tag w">Después de las 18:00</span>':"")+"</div>"}
 function visBtn(c,vi){if(vi){var x=DATA.vis[c.c];return '<span class="btn small done" aria-label="Visitado"><svg class="ck" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg>Visitado '+esc(String(x.h||"").slice(-5))+(x.por&&norm(x.por)!==norm(VEND)?" · "+esc(x.por):"")+"</span>"}
   if(!PUEDE||!esHoy())return "";
-  if(c.la==null||c.src==="dudosa")return '<span class="ds" style="align-self:center">Sin ubicación confiable: el GPS no puede validar</span>';
-  return '<button type="button" class="btn ghost small" data-act="llegue" data-c="'+esc(c.c)+'">'+(ENV[c.c]?"Validando…":"Marcar llegada")+"</button>"}
+  var ub='<button type="button" class="btn ghost small'+(UBQ[c.c]?" ubq":"")+'" data-act="ubic" data-c="'+esc(c.c)+'">'+(UBE[c.c]?"Guardando ubicación…":UBQ[c.c]?"¿Estás en la puerta? Toca otra vez":(c.la==null||c.src==="dudosa"?"Fijar ubicación aquí":"Actualizar ubicación"))+"</button>";
+  if(c.la==null||c.src==="dudosa")return '<span class="ds" style="align-self:center">Sin ubicación confiable: párate en la puerta del cliente y fija la ubicación.</span>'+ub;
+  return '<button type="button" class="btn ghost small" data-act="llegue" data-c="'+esc(c.c)+'">'+(ENV[c.c]?"Validando…":"Marcar llegada")+"</button>"+ub}
+// Actualizar ubicación del cliente: dos toques (confirmación), GPS de alta precisión, ±30 m o menos.
+var UBQ={},UBE={};
+function ubicar2(cod){var c=delDia(DIA).filter(function(x){return x.c===cod})[0];if(!c||UBE[cod])return;
+  if(!UBQ[cod]){UBQ[cod]=1;refrescar();setTimeout(function(){if(UBQ[cod]){delete UBQ[cod];refrescar()}},6000);return}
+  delete UBQ[cod];UBE[cod]=1;refrescar();
+  navigator.geolocation.getCurrentPosition(function(p){var acc=Math.round(p.coords.accuracy);
+    if(acc>30){delete UBE[cod];refrescar();toast("Señal GPS débil (±"+acc+" m). Para fijar la ubicación necesitas ±30 m o menos: sal a la vereda, espera unos segundos y vuelve a intentar.");return}
+    api("actualizarUbicacion",[VEND,cod,p.coords.latitude,p.coords.longitude,acc]).then(function(r){delete UBE[cod];
+      if(r.ok){c.la=r.la;c.lo=r.lo;c.src="vendedor";DATA.vis=DATA.vis||{};DATA.vis[cod]={h:r.h,por:SES.n,d:0};justo(cod);save("fe_rut_"+VEND,DATA);
+        toast("📍 Ubicación de "+c.n+" actualizada"+(r.mov!==""&&r.mov!=null?" (estaba a "+r.mov+" m)":"")+" y llegada registrada. Desde la próxima visita se valida aquí.")}
+      else if(r.motivo==="precision")toast("Señal GPS débil (±"+r.prec+" m). Necesitas ±"+r.max+" m o menos.");
+      else if(r.motivo==="reciente")toast("La ubicación de este cliente ya se actualizó el "+r.f+". Si sigue mal, pídele a tu supervisor que la corrija.");
+      refrescar()},function(e){delete UBE[cod];refrescar();toast(String(e&&e.message||e))})},
+    function(){delete UBE[cod];refrescar();toast("No se pudo leer tu ubicación. Activa el GPS y el permiso de ubicación.")},
+    {enableHighAccuracy:true,timeout:20000,maximumAge:0})}
 function multiURL(p){var dest=p[p.length-1],w=p.slice(0,-1);
   return "https://www.google.com/maps/dir/?api=1&travelmode=driving&destination="+dest.la+","+dest.lo+(w.length?"&waypoints="+encodeURIComponent(w.map(function(c){return c.la+","+c.lo}).join("|")):"")}
 
@@ -705,7 +722,7 @@ function procesar(pos,cod,manual){var R=(DATA&&DATA.radio)||50;
   ENV[c.c]=1;refrescar();
   api("marcarVisita",[VEND,c.c,pos.la,pos.lo,Math.round(pos.acc)]).then(function(r){delete ENV[c.c];
     if(r.marcado){DATA.vis=DATA.vis||{};DATA.vis[c.c]={h:r.h,por:SES.n,d:r.d};justo(c.c);save("fe_rut_"+VEND,DATA);toast("✓ Llegada registrada: "+c.n+(r.d!=null?" ("+r.d+" m)":""))}
-    else if(manual){toast(r.motivo==="lejos"?"Estás a "+r.d+" m de "+c.n+". Debes estar a "+R+" m o menos.":r.motivo==="precision"?"Señal GPS débil (±"+r.prec+" m). Sal a un lugar abierto y vuelve a intentar.":"Este cliente no tiene ubicación confiable: el GPS no puede validar la visita.")}
+    else if(manual){toast(r.motivo==="lejos"?"Estás a "+r.d+" m de "+c.n+". Si estás en la puerta, la ubicación guardada está mal: toca \"Actualizar ubicación\".":r.motivo==="precision"?"Señal GPS débil (±"+r.prec+" m). Sal a un lugar abierto y vuelve a intentar.":"Este cliente no tiene ubicación confiable: párate en la puerta y toca \"Fijar ubicación aquí\".")}
     refrescar()},function(e){delete ENV[c.c];refrescar();if(manual)toast(String(e&&e.message||e))})}
 function refrescar(){if(view==="ruta"&&!MAPA&&quieto()){var y=window.scrollY;render();window.scrollTo(0,y)}}
 function vigilar(){var on=PUEDE&&view==="ruta"&&esHoy()&&document.visibilityState==="visible"&&navigator.geolocation;
@@ -815,6 +832,7 @@ document.addEventListener("click",function(e){var b=e.target.closest("[data-act]
   else if(a==="popdel"){api("anularPOP",[b.dataset.id,VEND]).then(function(r){POP=r;render();toast("Asignación quitada.")},function(er){toast(String(er&&er.message||er))})}
   else if(a==="popinf"){INF={busy:true};render();api("informePOP",[]).then(function(r){INF=r;render()},function(er){INF=null;render();toast(String(er&&er.message||er))})}
   else if(a==="llegue"){if(!ENV[b.dataset.c])chequear(b.dataset.c,true)}
+  else if(a==="ubic"){ubicar2(b.dataset.c)}
   else if(a==="gps"){if(ORIG){ORIG=null;ORD=null;render();toast("Secuencia del día desde las 9:00.");return}
     toast("Buscando tu ubicación…");ubicar(function(p){if(!p){toast("No se pudo obtener tu ubicación. Revisa el permiso del GPS.");return}ORIG=p;ORD=null;render();toast("Secuencia recalculada desde donde estás y la hora actual.")})}
 });
