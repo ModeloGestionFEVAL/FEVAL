@@ -700,6 +700,7 @@ function vInicio(){
     [[292,34],[322,46],[352,20],[384,30]].map(function(p,k){return '<circle class="hp'+(k%2?"":" on")+'" cx="'+p[0]+'" cy="'+p[1]+'" r="3.5"'+(k%2?"":' style="animation-delay:'+(k*0.6)+'s"')+"/>"}).join("")+
     '</svg><div class="hx"><div class="hk">'+sal+'</div><h2>'+esc(String(SES.n).split(" ")[0])+'</h2><p>'+esc(fch.charAt(0).toUpperCase()+fch.slice(1))+" · Elige una herramienta</p></div></div>"+
     '<div class="mods'+(ani?" anim":"")+'">'+
+    '<a class="mod on" href="gerencia.html"><span class="mt">Vista Gerencia FEVAL</span><span class="md">Meta total de FEVAL, avance por categoría, equipos por supervisor, ranking de vendedores y variable proyectado.</span><span class="mc">Ver avance FEVAL</span></a>'+
     '<button type="button" class="mod on" data-act="view" data-v="salida"><span class="mt">Coaching en terreno</span><span class="md">Evalúa al vendedor en ruta: presentación personal, pasos de la venta y feedback automático.</span>'+
     '<span class="mc">'+(enCurso()?"Salida en curso con "+esc(ev.vend)+" · Continuar":"Empezar una salida")+"</span></button>"+
     '<a class="mod on" href="tp.html"><span class="mt">Tienda Perfecta</span><span class="md">Auditoría del punto de venta según el estándar Nestlé por cluster.</span><span class="mc">Auditar una tienda</span></a>'+
@@ -747,6 +748,7 @@ function render(){
   if(!sesion()){main.innerHTML=vLogin();var nl=document.querySelector("nav.tabs");if(nl)nl.style.display="none";
     var bl=document.getElementById("brandt");if(bl)bl.innerHTML="MODELO GESTIÓN FEVAL<small>Herramientas de supervisión</small>";var lv=document.getElementById("live");if(lv)lv.innerHTML="";return}
   if(/^(volante|vendedor)$/.test(String(SES.rol||"").toLowerCase())){location.replace("rutero.html");return}
+  if(String(SES.rol||"").toLowerCase()==="finanzas"){location.replace("gerencia.html");return}
   main.innerHTML=view==="inicio"?vInicio():view==="salida"?vSalida():view==="historial"?vHistorial():vPauta();
   if(view==="inicio")animarPortal();
   var nvb=document.querySelector("nav.tabs");if(nvb)nvb.style.display=view==="inicio"?"none":"";
