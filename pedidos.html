@@ -139,7 +139,7 @@ body.lg::before,body.lg::after{display:none}
 <main class="wrap" id="main"></main>
 <div class="cart" id="cart"></div>
 <nav class="tabs" aria-label="Secciones"><div class="wrap">
-  <a href="index.html">Inicio</a>
+  <a href="index.html" id="inicio">Inicio</a>
   <button data-act="view" data-v="pedido">Pedido</button>
   <button data-act="view" data-v="hist">Historial</button>
 </div></nav>
@@ -149,7 +149,9 @@ body.lg::before,body.lg::after{display:none}
 var API="https://script.google.com/macros/s/AKfycbzRdzqrBeygYI9smZPZrg9Da1uTAaQXGyYlzbH5hK816bKvRAA-u5tkqSfCamSV9Oe2zA/exec";
 var SES=null;try{SES=JSON.parse(localStorage.getItem("fe_sesion")||"null")}catch(e){}
 if(!SES||!SES.t)location.replace("index.html");
-else if(/^(volante|vendedor)$/.test(String(SES.rol||"").toLowerCase()))location.replace("rutero.html");
+else if(String(SES.rol||"").toLowerCase()==="volante")location.replace("rutero.html");
+var VMODE=!!(SES&&String(SES.rol||"").toLowerCase()==="vendedor");   // vendedor: toma pedidos de sus clientes a su nombre (temporal)
+var QCOD="";try{QCOD=new URLSearchParams(location.search).get("cod")||""}catch(e){}
 function api(m,a){return fetch(API,{method:"POST",body:JSON.stringify({m:m,a:a||[],t:SES?SES.t:""})}).then(function(r){if(!r.ok)throw new Error("No se pudo conectar con la planilla.");return r.json()}).then(function(j){
   if(j.auth===false){try{localStorage.removeItem("fe_sesion")}catch(e){}location.replace("index.html");throw new Error(j.error)}
   if(!j.ok)throw new Error(j.error||"Ocurrió un error.");return j.r})}
@@ -180,7 +182,7 @@ function buscarCli(q){q=norm(q).trim();if(q.length<2)return[];
 
 /* Estado */
 var view="pedido",stage=0,fcat="",fsub="",fq="",soloPed=false,cq="",ULT=null;
-function nuevo(){return{cod:"",cli:"",com:"",cl:"",vend:"",nuevo:false,rut:"",dir:"",it:{},ord:[],obs:""}}
+function nuevo(){return{cod:"",cli:"",com:"",cl:"",vend:VMODE?SES.n:"",nuevo:false,rut:"",dir:"",it:{},ord:[],obs:""}}
 var ped=load("fe_ped_cur")||nuevo();
 var HIST=load("fe_ped_hist")||[];
 var ULTREG=null;
@@ -227,7 +229,7 @@ function vPedido(){
   if(stage===1)return h+vCatalogo();
   return h+vRevisar()}
 
-function vendSel(){var o='<option value="">Elige el vendedor</option>';
+function vendSel(){if(VMODE)return "";var o='<option value="">Elige el vendedor</option>';
   VN.slice().sort().forEach(function(n){o+="<option"+(n===ped.vend?" selected":"")+">"+esc(n)+"</option>"});
   if(ped.vend&&VN.indexOf(ped.vend)<0)o+="<option selected>"+esc(ped.vend)+"</option>";
   return '<label class="f">Vendedor que digitará el pedido<select data-in="vend">'+o+"</select></label>"}
@@ -246,7 +248,7 @@ function vCliente(){var h='<div class="card">';
       '<p class="sub">El vendedor debe crear el cliente en el sistema antes de digitar el pedido.</p>'}
   h+='<label class="chk"><input type="checkbox" data-in="nuevo"'+(ped.nuevo?" checked":"")+"> Cliente nuevo: no está en la maestra</label>";
   h+=vendSel();
-  if(ped.cod&&ped.cvend&&ped.vend&&ped.cvend!==ped.vend)h+='<p class="warnbox">En la maestra este cliente es de '+esc(ped.cvend)+".</p>";
+  if(!VMODE&&ped.cod&&ped.cvend&&ped.vend&&ped.cvend!==ped.vend)h+='<p class="warnbox">En la maestra este cliente es de '+esc(ped.cvend)+".</p>";
   if(ped.cod&&!ped.cvend&&!ped.vend)h+='<p class="warnbox">Este cliente no tiene vendedor en la maestra. Elige quién digitará el pedido.</p>';
   h+='<div class="row"><button type="button" class="btn" data-act="stage" data-s="1"'+(cliOk()?"":" disabled")+">Elegir productos</button></div></div>";
   if(nLineas())h+='<p class="sub" style="margin-top:10px">Hay '+nLineas()+' productos cargados. <button type="button" class="btn ghost small" data-act="vaciar">Vaciar pedido</button></p>';
@@ -332,7 +334,7 @@ function vFin(){var r=HIST.filter(function(x){return x.id===ULTREG})[0];if(!r){s
   return "<h2>Pedido listo</h2><p class=\"sub\">"+esc(r.cli)+" · "+r.l.length+" productos · vendedor "+esc(r.vend)+"</p>"+
     '<div class="card"><div class="row"><button type="button" class="btn" data-act="copiar" data-id="'+r.id+'">Copiar pedido</button>'+
     '<a class="btn wa" href="https://wa.me/?text='+encodeURIComponent(r.txt)+'" target="_blank" rel="noopener">Abrir WhatsApp</a></div>'+
-    '<p class="sub">Copia y pégalo en el chat de '+esc(r.vend)+'. "Abrir WhatsApp" deja el texto escrito y tú eliges el chat. La copia para ti queda en el Historial.</p>'+
+    '<p class="sub">'+(VMODE?'Envíalo por WhatsApp a quien digita los pedidos en la oficina. "Abrir WhatsApp" deja el texto escrito y tú eliges el chat. El pedido también queda guardado en la planilla y en tu Historial.':'Copia y pégalo en el chat de '+esc(r.vend)+'. "Abrir WhatsApp" deja el texto escrito y tú eliges el chat. La copia para ti queda en el Historial.')+'</p>'+
     '<div class="msg">'+esc(r.txt)+"</div></div>"+
     '<p class="sub" style="margin-top:10px">'+estadoTxt(r)+'</p><div class="row" style="margin-top:14px"><button type="button" class="btn ghost" data-act="otro">Tomar otro pedido</button></div>'}
 function estadoTxt(r){return r.st==="ok"?"Guardado en la planilla.":r.st==="err"?"Guardado solo en este teléfono: "+esc(r.err||"la planilla no lo aceptó")+".":"Guardado en este teléfono. Se sube a la planilla apenas haya señal."}
@@ -369,7 +371,7 @@ var tt;function toast(s){var t=document.getElementById("toast");t.textContent=s;
 document.addEventListener("click",function(e){var b=e.target.closest("[data-act]");if(!b)return;var a=b.dataset.act,c=b.dataset.c;
   if(a==="view"){view=b.dataset.v;if(view==="pedido"&&stage===3)stage=0;render();window.scrollTo(0,0)}
   else if(a==="stage"){var s=Number(b.dataset.s);if(s>=1&&!cliOk())return;if(s===2&&!nLineas())return;stage=s;render();window.scrollTo(0,0)}
-  else if(a==="pickcli"){var r=CLIRAW[Number(b.dataset.i)];ped.cod=r[0];ped.cli=r[1];ped.com=r[2];ped.cl=r[3];ped.cvend=r[4]||"";ped.vend=r[4]||ped.vend;guardar();render()}
+  else if(a==="pickcli"){var r=CLIRAW[Number(b.dataset.i)];ped.cod=r[0];ped.cli=r[1];ped.com=r[2];ped.cl=r[3];ped.cvend=r[4]||"";ped.vend=VMODE?SES.n:(r[4]||ped.vend);guardar();render()}
   else if(a==="cambiacli"){ped.cod="";ped.cli="";ped.com="";ped.cl="";ped.cvend="";guardar();render();var q=document.getElementById("cq");if(q)q.focus()}
   else if(a==="vaciar"){ped.it={};ped.ord=[];guardar();render();toast("Pedido vaciado.")}
   else if(a==="fcat"){fcat=c;fsub="";soloPed=false;fq="";render()}
@@ -404,8 +406,11 @@ document.addEventListener("change",function(e){var t=e.target;
 if(ped.cod||ped.nuevo)stage=cliOk()?(nLineas()?1:1):0;
 render();
 api("getConfig").then(function(j){if(!j)return;try{var x=JSON.parse(j);if(x.eq&&x.eq.vend){eq=x.eq;save("fe_eq",eq);VN=eq.vend.map(function(v){return v.n});if(stage===0&&quieto())render()}}catch(e){}},function(){});
-api("getClientes").then(function(r){CLIRAW=r||[];CLN=null;CLIERR=CLIRAW.length?"":"La planilla no tiene la maestra de clientes cargada.";try{localStorage.setItem("fe_cli",JSON.stringify(CLIRAW))}catch(e){}
-  if(stage===0){var cr=document.getElementById("cres");if(cr)cr.innerHTML=cresHTML()}},function(){if(!CLIRAW.length){CLIERR="Sin conexión y sin maestra guardada en el teléfono.";var cr=document.getElementById("cres");if(cr)cr.innerHTML=cresHTML()}});
+if(VMODE){var ai=document.getElementById("inicio");if(ai){ai.href="rutero.html";ai.textContent="Mi ruta"}}
+function preCod(){if(!QCOD||ped.cod||!CLIRAW.length)return;for(var i=0;i<CLIRAW.length;i++)if(String(CLIRAW[i][0])===QCOD){var r=CLIRAW[i];ped=nuevo();ped.cod=r[0];ped.cli=r[1];ped.com=r[2];ped.cl=r[3];ped.cvend=r[4]||"";guardar();stage=1;QCOD="";render();return}}
+if(VMODE){try{var c0=JSON.parse(localStorage.getItem("fe_cli")||"[]");if(c0.length&&c0.some(function(x){return x[4]&&String(x[4]).toLowerCase()!==String(SES.n).toLowerCase()}))CLIRAW=[]}catch(e){}}
+api("getClientes").then(function(r){CLIRAW=r||[];CLN=null;CLIERR=CLIRAW.length?"":(VMODE?"No hay clientes a tu nombre en la maestra.":"La planilla no tiene la maestra de clientes cargada.");preCod();try{localStorage.setItem("fe_cli",JSON.stringify(CLIRAW))}catch(e){}
+  if(stage===0){var cr=document.getElementById("cres");if(cr)cr.innerHTML=cresHTML()}},function(e){if(VMODE&&e&&/solo tiene acceso/i.test(e.message||"")){CLIRAW=[];CLIERR="Catálogo y Pedidos no está activo para vendedores. Consulta a tu supervisor.";var c1=document.getElementById("cres");if(c1)c1.innerHTML=cresHTML();return}if(!CLIRAW.length){CLIERR="Sin conexión y sin maestra guardada en el teléfono.";var cr=document.getElementById("cres");if(cr)cr.innerHTML=cresHTML()}});
 enviarCola();
 window.addEventListener("online",enviarCola);
 setInterval(enviarCola,60000);

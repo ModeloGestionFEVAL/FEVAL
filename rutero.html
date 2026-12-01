@@ -273,6 +273,7 @@ nav.tabs{border-top:2px solid var(--gold)}nav.tabs button[aria-current="page"]{b
 .hbars{display:flex;gap:10px;align-items:flex-end;height:96px;padding-top:4px}.hbars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px}.hbars i{display:block;width:100%;max-width:46px;background:var(--accent);border-radius:6px 6px 2px 2px}.hv{font-size:11px;font-weight:700}.hm{font-size:11px;color:var(--muted);text-transform:capitalize}
 .hnow{border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;font-size:13px}.hnow.ok{background:var(--good-soft);color:var(--good)}.hnow.no{background:var(--warn-soft);color:var(--warn)}.hnow small{font-size:11px;opacity:.9}
 .hcat{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}.hcat span{font-size:11px;color:var(--muted)}.hcat b{font-size:13px;display:block}
+.btn.gold{background:var(--gold);color:#fff;border-color:var(--gold)}
 </style>
 </head>
 <body>
@@ -496,7 +497,7 @@ function vCliente(){var c=DATA?DATA.cli.filter(function(x){return x.c===CLI})[0]
   if(hi>=0&&c.d[hi]){var L=secuenciar(delDia(hi),null,SEQ.INI).r;L.forEach(function(o,i){if(o.c.c===c.c)seq=i+1})}
   var dd=c.d.map(function(r,i){return r?DC[i]:""}).filter(Boolean);
   h+='<section class="card avc"><h2 style="margin:0">'+esc(c.n)+'</h2><span class="sub">Cód. '+esc(c.c)+(c.dir?" · "+esc(c.dir):"")+(c.com?", "+esc(c.com):"")+'</span><div class="avchips2">'+
-    (dd.length?chip("Visita "+esc(dd.join(" ")),"b"):"")+(seq>0?chip("#"+seq+" en tu ruta de hoy","b"):"")+(c.hor?chip("Pedidos "+esc(c.hor),"b"):"")+'</div><div class="act"><a class="btn small" target="_blank" rel="noopener" href="'+esc(irURL(c))+'">Cómo llegar</a>'+
+    (dd.length?chip("Visita "+esc(dd.join(" ")),"b"):"")+(seq>0?chip("#"+seq+" en tu ruta de hoy","b"):"")+(c.hor?chip("Pedidos "+esc(c.hor),"b"):"")+'</div><div class="act"><a class="btn small" target="_blank" rel="noopener" href="'+esc(irURL(c))+'">Cómo llegar</a>'+(DATA&&DATA.ped?'<a class="btn gold small" href="pedidos.html?cod='+encodeURIComponent(c.c)+'">Pedido</a>':"")+
     (c.tel&&c.tel.replace(/\D/g,"").length>=8?'<a class="btn ghost small" href="tel:'+esc(c.tel.replace(/[^\d+]/g,""))+'">Llamar</a>':"")+'</div></section>';
   var fila=function(k,v){return v?'<div class="avsplit avline"><span class="sub">'+k+"</span><b style=\"text-align:right\">"+esc(v)+"</b></div>":""};
   h+='<section class="card avc"><h3>Datos del cliente</h3>'+fila("Nombre de fantasía",c.fa&&norm(c.fa)!==norm(c.n)?c.fa:"")+fila("Teléfono",c.tel)+fila("Recepción de pedidos",c.hor)+fila("Colación",c.col&&!/^no$/i.test(c.col)?c.col:"")+fila("Referencia",c.ref)+
@@ -609,7 +610,8 @@ function irURL(c){
   if(c.la!=null&&c.src!=="dudosa")return "https://www.google.com/maps/dir/?api=1&destination="+c.la+","+c.lo;
   if(c.q)return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(c.q+" "+c.com);
   return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(c.dir+", "+c.com+", Chile")}
-function vRuta(){var h=VDR?estante()+'<h2>Tu ruta</h2><p class="sub"> Al llegar a cada cliente abre la app: si estás a '+((DATA&&DATA.radio)||50)+' m o menos, queda en verde.</p>':'<button type="button" class="back" data-act="equipo">‹ Vendedores</button><h2>'+esc(VEND)+"</h2>";
+function pedBanner(){return DATA&&DATA.ped?'<section class="card" style="border:2px solid var(--gold);background:var(--gold-soft)"><h3>Catálogo y Pedidos activo</h3><p class="sub" style="margin:4px 0 10px">Mientras se normaliza el sistema de pedidos, toma el pedido aquí: toca <b>Pedido</b> en cada cliente, arma el pedido con fotos y envíalo por WhatsApp a la oficina. Queda guardado en la planilla.</p><a class="btn gold small" href="pedidos.html">Abrir catálogo</a></section>':""}
+function vRuta(){var h=pedBanner()+(VDR?estante()+'<h2>Tu ruta</h2><p class="sub"> Al llegar a cada cliente abre la app: si estás a '+((DATA&&DATA.radio)||50)+' m o menos, queda en verde.</p>':'<button type="button" class="back" data-act="equipo">‹ Vendedores</button><h2>'+esc(VEND)+"</h2>");
   if(!DATA)return h+'<div class="card">'+(ERR?"<p>"+esc(ERR)+'</p><div><button type="button" class="btn small" data-act="vend" data-v="'+esc(VEND)+'">Reintentar</button></div>':'<p class="empty" style="margin:0 0 6px">Cargando la ruta…</p>'+esqueleto(5)+'')+"</div>";
   h+='<p class="sub">'+DATA.cli.length+" clientes activos en la maestra"+(ERR?" · sin conexión, mostrando la última copia":"")+"</p>";
   h+='<div class="days">'+DC.map(function(d,i){return '<button type="button" data-act="dia" data-d="'+i+'" aria-pressed="'+(i===DIA)+'">'+d+"<small>"+delDia(i).length+"</small></button>"}).join("")+"</div>";
@@ -642,7 +644,7 @@ function cliHTML(c,i){var vi=visto(c.c),fr=String(c.fr||"").toUpperCase();
     etaHTML(c)+
     (t?"<div>"+t+"</div>":"")+
     (VDR&&AV&&AV.hayVentas&&AV.foco&&AV.foco.length?bitsHTML(focoBits(c)):"")+(VDR&&AV&&AV.hayVentas&&!compro(c)?'<div><span class="tag w">Sin compra en el mes</span></div>':"")+
-    '<div class="act"><a class="btn small" target="_blank" rel="noopener" href="'+esc(irURL(c))+'">Cómo llegar</a>'+(VDR?'<button type="button" class="btn ghost small" data-act="ficha" data-c="'+esc(c.c)+'">Ficha</button>':"")+
+    '<div class="act"><a class="btn small" target="_blank" rel="noopener" href="'+esc(irURL(c))+'">Cómo llegar</a>'+(DATA&&DATA.ped?'<a class="btn gold small" href="pedidos.html?cod='+encodeURIComponent(c.c)+'">Pedido</a>':"")+(VDR?'<button type="button" class="btn ghost small" data-act="ficha" data-c="'+esc(c.c)+'">Ficha</button>':"")+
     (c.tel&&c.tel.replace(/\D/g,"").length>=8?'<a class="btn ghost small" href="tel:'+esc(c.tel.replace(/[^\d+]/g,""))+'">Llamar</a>':"")+
     (PUEDE?"":'<a class="btn ghost small" href="clientes.html#'+encodeURIComponent(c.c)+'">Ficha</a>')+visBtn(c,vi)+popBtns(c)+"</div></div></div>"}
 function etaHTML(c){var x=ORD&&ORD.m[c.c];if(!x||x.eta==null)return "";
