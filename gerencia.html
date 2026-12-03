@@ -125,6 +125,8 @@ nav{border-top:2px solid var(--gold)}.tab[aria-current=page]{background:var(--go
 .k4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0 4px}.k4 div{background:var(--bg);border-radius:10px;padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:4px}.k4 span{font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.02em;text-align:center}.k4 b.pill{font-size:12px}
 .st{margin:10px 0 6px;font-size:13px;color:var(--muted)}.sp{display:flex;height:14px;border-radius:999px;overflow:hidden;gap:2px}.spl{display:flex;flex-direction:column;gap:3px;margin:6px 0 4px;font-size:12px;color:var(--muted)}.spl i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}.spl b{color:var(--ink)}
 .vt{display:flex;flex-direction:column;gap:10px;margin-bottom:6px}.vr{display:flex;flex-direction:column;gap:4px}.vr .bar{margin:2px 0;height:8px}.vr .bar i{height:8px}.vh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px}.vh small{color:var(--muted);font-weight:600;font-size:12px}.vr.tot{border:2px solid var(--line);border-radius:12px;padding:10px}.vr.tot .vh{font-size:15px;flex-wrap:wrap}.vr.tot .vh>b{white-space:nowrap}
+.dcat{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}.dcat div{background:var(--bg);border-radius:10px;padding:6px;text-align:center;display:flex;flex-direction:column;gap:2px}.dcat span{font-size:11px;color:var(--muted);font-weight:700}
+.dtab{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}.dtab th{text-align:right;font-size:11px;color:var(--muted);padding:4px 4px;border-bottom:1.5px solid var(--line)}.dtab th:first-child,.dtab td:first-child{text-align:left}.dtab td{text-align:right;padding:5px 4px;border-bottom:1px solid var(--line)}
 </style>
 <style>
 .who{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}.who button{border:1px solid rgba(255,255,255,.4);background:transparent;color:inherit;border-radius:999px;padding:4px 12px;font:600 12px var(--body);cursor:pointer}.who button.on{background:#fff;color:var(--ink)}
@@ -196,6 +198,22 @@ function bono1(x){var b=bono3(x);return b.ven+b.vis+b.cli}
 function bono(L){var o={ven:0,vis:0,cli:0,cv:0,cc:0};L.forEach(function(x){var b=bono3(x);for(var k in o)o[k]+=b[k]});o.pro=o.ven+o.vis+o.cli;o.max=L.length*S.base;o.n=L.length;return o}
 function proyT(x){var a=agg([x]);return a.T.proy}
 function hero(t,s){var R=Math.max(0,S.tot-S.dia),esp=S.dia/S.tot;return '<section class="hero"><span class="k">BUENOS DÍAS</span><span class="n">'+t+(ROL==="fin"?'<span class="ro">solo lectura</span>':"")+'</span><span class="f">'+s+'</span><div class="chips"><span class="chip">Día de venta '+dHoy()+" de "+S.tot+'</span><span class="chip">'+(R===1?"Queda 1 día hábil":"Quedan "+R+" días hábiles")+'</span><span class="chip g">Ritmo esperado '+Math.round(esp*100)+"%</span>"+(D&&D.act?'<span class="chip g">Venta al '+esc(fcorta(D.act))+"</span>":"")+"</div></section>"}
+// Día a día vs el mismo día de la semana del año pasado (364 días antes) y acumulado del mes.
+function isoMenos(f,n){var d=new Date(f+"T12:00:00Z");d.setUTCDate(d.getUTCDate()-n);return d.toISOString().slice(0,10)}
+function mmS(n){var s=n<0?"−":"";return s+mm(Math.abs(n))}
+function varTxt(a,b){if(!b||b<=0)return '<span class="sub">—</span>';var v=a/b-1;return '<b style="color:'+(v>=0?"var(--good)":"var(--bad)")+'">'+(v>=0?"+":"−")+Math.abs(v*100).toFixed(0)+'%</b>'}
+function diaCard(){if(!D||!D.ref)return "";var R=D.ref.d||{},X=D.dias||{},mes=D.mes,hoy=D.hoy,rm=D.ref.mes,DS=["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"];
+  var rows=[],c26=0,c25=0,n26=0,n25=0,fc=function(f){return f.slice(8)+"/"+f.slice(5,7)},nn=function(x){return (x||0).toLocaleString("es-CL")};
+  for(var i=1;i<=31;i++){var dd=("0"+i).slice(-2),f=mes+"-"+dd,g=rm+"-"+dd;if(f>hoy)break;var a=X[f]||{},b=R[g]||{};
+    c26+=a.t||0;n26+=a.n||0;c25+=b.t||0;n25+=b.n||0;
+    if(a.t||b.t)rows.push([dd,a,b,new Date(f+"T12:00:00Z").getUTCDay(),new Date(g+"T12:00:00Z").getUTCDay()])}
+  var a=X[hoy]||{},b=R[rm+hoy.slice(7)]||{};
+  return '<section class="card"><div class="th"><h3>Mismo día: 2026 vs 2025</h3><span class="hint">venta y facturas</span></div>'+
+    '<div class="var" style="grid-template-columns:1fr 1fr"><div><span>HOY '+fc(hoy)+'</span><b>'+mm(a.t||0)+'</b><small class="sub">'+nn(a.n)+' facturas · 2025: '+mmS(b.t||0)+", "+nn(b.n)+' facturas</small></div>'+
+    '<div><span>ACUMULADO AL '+fc(hoy)+'</span><b>'+mm(c26)+'</b><small class="sub">'+nn(n26)+' facturas · 2025: '+mmS(c25)+", "+nn(n25)+" facturas · "+varTxt(c26,c25)+"</small></div></div>"+
+    '<table class="dtab"><tr><th>Día</th><th>Venta 2026</th><th>Fact.</th><th>Venta 2025</th><th>Fact.</th></tr>'+rows.slice().reverse().map(function(r){
+      return "<tr><td>"+r[0]+' <span class="sub">'+DS[r[3]]+"</span></td><td>"+mm(r[1].t||0)+"</td><td>"+nn(r[1].n)+"</td><td>"+mmS(r[2].t||0)+' <span class="sub">'+DS[r[4]]+"</span></td><td>"+nn(r[2].n)+"</td></tr>"}).join("")+"</table>"+
+    '<span class="hint">2025: '+esc(D.ref.fuente)+'. Facturas 2025 = clientes facturados ese día (el archivo no trae número de factura). Los días de la semana no coinciden entre años: el acumulado es la comparación justa.</span></section>'}
 function ventaCard(A,titulo){var T=A.T,esp=S.dia/S.tot,dif=Math.round((T.av-esp)*100);
   return '<section class="card"><div class="th"><h3>'+titulo+'</h3><span class="pill '+pcls(T.proy)+'">RR proyección '+pc(T.proy)+'</span></div><div class="row">'+anillo(T.av,Math.round(T.av*100)+"%","#b8944a")+
   '<div><div class="big">'+pc(T.av)+'</div><div class="sub">de avance sobre la meta</div><div style="margin-top:4px"><b>'+mm(T.v)+'</b> <span class="sub">de '+mm(T.t)+'</span></div><div class="sub">Faltan <b style="color:var(--ink)">'+mm(Math.max(0,T.t-T.v))+'</b></div><div style="font-weight:700;font-size:13px;color:'+(dif>=0?"var(--good)":"var(--bad)")+'">'+(S.dia?Math.abs(dif)+" pts "+(dif>=0?"sobre":"bajo")+" el ritmo del mes":"")+'</div></div></div>'+
@@ -235,7 +253,7 @@ function torta(A){var C={cho:"#0c2f66",gal:"#b8944a",caf:"#2b5fb8",otr:"#8a96a8"
   '<div class="k4">'+k.map(function(x){return '<div><span>'+x[0]+'</span><b class="pill '+x[2]+'">'+x[1]+'</b></div>'}).join("")+'</div>'+
   '<h4 class="st">Venta por supervisor</h4>'+bar+'<span class="hint">Torta: cómo se compone la venta del mes. El % junto a cada categoría es su avance contra la meta (verde si va al ritmo del mes). Variable: proyectado sobre el máximo.</span></section>'}
 function vFeval(){var A=agg(V),h=shelf()+hero(esc(nom1()),"FEVAL · Disvet Santiago CentroSur · "+(D?MESES[+D.mes.slice(5,7)-1]+" "+D.mes.slice(0,4):""));
-  h+=ventaCard(A,"Venta FEVAL del mes")+torta(A)+catCard(A)+'<section class="card"><h3>Por supervisor</h3>'+SUPS.map(supCard).join("")+"</section>"+kpi2(A,V)+varCard(A,V.length+" vendedores");return h}
+  h+=ventaCard(A,"Venta FEVAL del mes")+diaCard()+torta(A)+catCard(A)+'<section class="card"><h3>Por supervisor</h3>'+SUPS.map(supCard).join("")+"</section>"+kpi2(A,V)+varCard(A,V.length+" vendedores");return h}
 function vEquipo(){var L=V.filter(function(x){return x.sup===SEL}),A=agg(L);
   var h='<div class="chips2" style="margin-top:12px">'+SUPS.map(function(s){return '<button type="button" data-sel="'+s+'" class="'+(SEL===s?"on":"")+'">'+s+"</button>"}).join("")+"</div>";
   h+=ventaCard(A,"Venta equipo "+SEL.split(" ")[0]+" · "+L[0].zona)+catCard(A)+'<section class="card"><div class="th"><h3>Vendedores</h3><span class="hint">de mayor a menor RR proyección</span></div>'+chipsK()+rankList(L,RK,false)+"</section>"+kpi2(A,L)+varCard(A,L.length+" vendedores");return h}

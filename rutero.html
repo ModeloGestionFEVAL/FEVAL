@@ -121,6 +121,8 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible{o
 .ring .rp{font-weight:700;color:var(--ink)}
 .ring.full .rp{color:var(--good)}
 .cl.just{animation:jflash 1.6s ease-out}
+.cl.cerca{box-shadow:inset 4px 0 0 var(--gold);background:var(--gold-soft)}
+.tag.cer{background:var(--gold);color:#fff;border-color:var(--gold)}
 @keyframes jflash{0%{background:rgba(46,160,90,.28)}100%{background:transparent}}
 .cl.just .nb{animation:jpop .5s cubic-bezier(.3,1.6,.5,1)}
 @keyframes jpop{0%{transform:scale(.4)}100%{transform:scale(1)}}
@@ -359,7 +361,7 @@ function heroAv(t){var hh=new Date().getHours(),sal=hh<12?"BUENOS DÍAS":hh<20?"
   return '<div class="avhero"><span class="avk">'+sal+'</span><span class="avn">'+esc(String(SES.n).split(" ")[0])+'</span><span class="avf">'+esc(f.charAt(0).toUpperCase()+f.slice(1))+"</span>"+(t?'<div class="avchips">'+t+"</div>":"")+"</div>"}
 function chip(t,cl){return '<span class="avchip'+(cl?" "+cl:"")+'">'+t+"</span>"}
 function prioridades(){if(!AV||!DATA)return [];var hi=hoyIdx();if(hi<0)return [];
-  var L=secuenciar(delDia(hi),null,SEQ.INI).r.map(function(x){return x.c}),dh=AV.dh||{tot:1,pas:0},esp=dh.tot?dh.pas/dh.tot:0,out=[];
+  var L=(seqFija(delDia(hi),SEQ.INI,hi)||secuenciar(delDia(hi),null,SEQ.INI)).r.map(function(x){return x.c}),dh=AV.dh||{tot:1,pas:0},esp=dh.tot?dh.pas/dh.tot:0,out=[];
   L.forEach(function(c,i){var x=avCli(c),fb=focoBits(c),falt=[],why=[];
     AV.foco.forEach(function(n,j){if(!fb[j])falt.push(n)});
     var sin=AV.hayVentas&&!(x&&x.m>0),cae=AV.hayVentas&&x&&x.p>0&&x.m>0&&esp>0.25&&x.m<x.p*esp*0.6;
@@ -478,7 +480,7 @@ function vCober(){var h=estante();if(!AV)return h+'<div class="card">'+(AVERR?"<
     h+='<div class="fr2"><div class="t"><b>'+esc(o[1])+"</b><span>"+c+"/"+N+" · <b>"+Math.round(p*100)+' %</b></span></div><div class="bar2"><i style="width:'+p*100+'%;background:var(--gold)"></i></div><button type="button" class="lnk2" data-act="falta" data-fk="'+i+'">Faltan '+(N-c)+" clientes ›</button></div>"});
   h+="</section>";
   var idx=cart.map(function(c,i){return i}).filter(function(i){return MB.all||hi>=0&&cart[i].d[hi]});
-  if(!MB.all&&hi>=0&&delDia(hi).length){var orden=secuenciar(delDia(hi),null,SEQ.INI).r.map(function(x){return x.c.c});idx.sort(function(a,b){return B[a].filter(Boolean).length-B[b].filter(Boolean).length||orden.indexOf(cart[a].c)-orden.indexOf(cart[b].c)})}
+  if(!MB.all&&hi>=0&&delDia(hi).length){var orden=(seqFija(delDia(hi),SEQ.INI,hi)||secuenciar(delDia(hi),null,SEQ.INI)).r.map(function(x){return x.c.c});idx.sort(function(a,b){return B[a].filter(Boolean).length-B[b].filter(Boolean).length||orden.indexOf(cart[a].c)-orden.indexOf(cart[b].c)})}
   else idx.sort(function(a,b){return B[a].filter(Boolean).length-B[b].filter(Boolean).length});
   var nh=hi>=0?delDia(hi).length:0;
   h+='<section class="card avc"><h3>Por cliente</h3><div class="chipsb"><button type="button" data-act="cv" data-v="hoy" class="'+(MB.all?"":"on")+'">Ruta de hoy ('+nh+')</button><button type="button" data-act="cv" data-v="all" class="'+(MB.all?"on":"")+'">Toda mi cartera ('+N+")</button></div>"+
@@ -495,7 +497,7 @@ function vFalta(){var i=+MB.fk,o=FOC[i],cart=cartera(),hi=hoyIdx(),L=cart.filter
 function vCliente(){var c=DATA?DATA.cli.filter(function(x){return x.c===CLI})[0]:null,h='<div style="margin-top:12px"><button type="button" class="back" data-act="tab" data-t="'+esc(CPREV)+'">‹ '+(CPREV==="ruta"?"Rutero":CPREV==="avance"||CPREV==="concretar"?"Mi avance":"Cobertura")+"</button></div>";
   if(!c)return h+'<div class="card"><p class="empty">No encontré a este cliente en tu cartera.</p></div>';
   var x=avCli(c),A=AV||{foco:[],hayVentas:false},hi=hoyIdx(),seq=-1;
-  if(hi>=0&&c.d[hi]){var L=secuenciar(delDia(hi),null,SEQ.INI).r;L.forEach(function(o,i){if(o.c.c===c.c)seq=i+1})}
+  if(hi>=0&&c.d[hi]){var L=(seqFija(delDia(hi),SEQ.INI,hi)||secuenciar(delDia(hi),null,SEQ.INI)).r;L.forEach(function(o,i){if(o.c.c===c.c)seq=i+1})}
   var dd=c.d.map(function(r,i){return r?DC[i]:""}).filter(Boolean);
   h+='<section class="card avc"><h2 style="margin:0">'+esc(c.n)+'</h2><span class="sub">Cód. '+esc(c.c)+(c.dir?" · "+esc(c.dir):"")+(c.com?", "+esc(c.com):"")+'</span><div class="avchips2">'+
     (dd.length?chip("Visita "+esc(dd.join(" ")),"b"):"")+(seq>0?chip("#"+seq+" en tu ruta de hoy","b"):"")+(c.hor?chip("Pedidos "+esc(c.hor),"b"):"")+'</div><div class="act"><a class="btn small" target="_blank" rel="noopener" href="'+esc(irURL(c))+'">Cómo llegar</a>'+(DATA&&DATA.ped?'<a class="btn gold small" href="pedidos.html?cod='+encodeURIComponent(c.c)+'">Pedido</a>':"")+
@@ -602,9 +604,22 @@ function secuenciar(cs,ini,t0){if(t0==null)t0=SEQ.INI;
   sin.forEach(function(c){out.push({c:c,eta:null,tarde:false,fuera:false})});
   return {r:out,tarde:bs?bs.tarde:0,fin:bs?bs.fin:null,ini:t0}}
 function sqHora(m){if(m==null)return "";m=Math.round(m);return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")}
+/* La secuencia del día queda FIJA: se calcula una vez y no cambia al marcar visitas ni al recargar.
+   Solo se rehace cuando el vendedor toca "Ordenar desde donde estoy" o "volver al orden del día". */
+function seqKey(d){return "fe_seqfix|"+VEND+"|"+((DATA&&DATA.hoy)||"")+"|"+(d==null?DIA:d)}
+function seqFija(cs,t0,d){var f=load(seqKey(d));if(!f||!f.o)return null;
+  var by={};cs.forEach(function(c){by[c.c]=c});
+  var con=[],sin=[],vis={};f.o.forEach(function(cod){var c=by[cod];if(c){vis[cod]=1;(c.la!=null&&c.src!=="dudosa"?con:sin).push(c)}});
+  cs.forEach(function(c){if(!vis[c.c])(c.la!=null&&c.src!=="dudosa"?con:sin).push(c)});
+  var ini=f.g||null,t=f.t0!=null?f.t0:t0,bs=sqSimular(con,t,ini);
+  var out=con.map(function(c,i){return {c:c,eta:bs.eta[i],tarde:bs.eta[i]>sqVentana(c)[1],fuera:bs.eta[i]>=SEQ.FIN}});
+  sin.forEach(function(c){out.push({c:c,eta:null,tarde:false,fuera:false})});
+  return {r:out,tarde:bs.tarde,fin:bs.fin,ini:t}}
 function lista(){var k=DIA+"|"+(ORIG?"g":"");if(!ORD||ORD.k!==k||ORD.n!==(DATA?DATA.cli.length:0)){
   var t0=SEQ.INI;if(ORIG&&esHoy()){var d=new Date();t0=Math.max(SEQ.INI,d.getHours()*60+d.getMinutes())}
-  var sq=secuenciar(delDia(DIA),ORIG,t0),m={};sq.r.forEach(function(x){m[x.c.c]=x});
+  var sq=seqFija(delDia(DIA),t0);
+  if(!sq){sq=secuenciar(delDia(DIA),ORIG,t0);if(DATA&&DATA.hoy)save(seqKey(),{o:sq.r.map(function(x){return x.c.c}),g:ORIG,t0:t0})}
+  var m={};sq.r.forEach(function(x){m[x.c.c]=x});
   ORD={k:k,n:DATA?DATA.cli.length:0,r:sq.r.map(function(x){return x.c}),m:m,s:sq}}return ORD.r}
 function irURL(c){
   if(c.g)return c.g;
@@ -612,7 +627,7 @@ function irURL(c){
   if(c.q)return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(c.q+" "+c.com);
   return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(c.dir+", "+c.com+", Chile")}
 function pedBanner(){return DATA&&DATA.ped?'<section class="card" style="border:2px solid var(--gold);background:var(--gold-soft)"><h3>Catálogo y Pedidos activo</h3><p class="sub" style="margin:4px 0 10px">Mientras se normaliza el sistema de pedidos, toma el pedido aquí: toca <b>Pedido</b> en cada cliente, arma el pedido con fotos y envíalo por WhatsApp a la oficina. Queda guardado en la planilla.</p><a class="btn gold small" href="pedidos.html">Abrir catálogo</a></section>':""}
-function vRuta(){var h=pedBanner()+(VDR?estante()+'<h2>Tu ruta</h2><p class="sub"> Al llegar a cada cliente abre la app: si estás a '+((DATA&&DATA.radio)||50)+' m o menos, queda en verde.</p>':'<button type="button" class="back" data-act="equipo">‹ Vendedores</button><h2>'+esc(VEND)+"</h2>");
+function vRuta(){var h=pedBanner()+(VDR?estante()+'<h2>Tu ruta</h2><p class="sub"> Al llegar a cada cliente abre la app: toca <b>Marcar llegada</b> en ese cliente; si estás a '+((DATA&&DATA.radio)||50)+' m o menos, queda en verde. El orden de tu ruta no cambia durante el día.</p>':'<button type="button" class="back" data-act="equipo">‹ Vendedores</button><h2>'+esc(VEND)+"</h2>");
   if(!DATA)return h+'<div class="card">'+(ERR?"<p>"+esc(ERR)+'</p><div><button type="button" class="btn small" data-act="vend" data-v="'+esc(VEND)+'">Reintentar</button></div>':'<p class="empty" style="margin:0 0 6px">Cargando la ruta…</p>'+esqueleto(5)+'')+"</div>";
   h+='<p class="sub">'+DATA.cli.length+" clientes activos en la maestra"+(ERR?" · sin conexión, mostrando la última copia":"")+"</p>";
   h+='<div class="days">'+DC.map(function(d,i){return '<button type="button" data-act="dia" data-d="'+i+'" aria-pressed="'+(i===DIA)+'">'+d+"<small>"+delDia(i).length+"</small></button>"}).join("")+"</div>";
@@ -639,11 +654,12 @@ function lstHTML(L){var q=norm(fq).trim(),out="";
 function cliHTML(c,i){var vi=visto(c.c),fr=String(c.fr||"").toUpperCase();
   var t=(c.cl?'<span class="tag">Cluster '+esc(c.cl)+"</span>":"")+(fr&&fr!=="SEMANAL"?'<span class="tag w">'+esc(c.fr)+"</span>":"")+
     (c.src==="dudosa"?'<span class="tag w">Ubicación dudosa</span>':"")+(c.la==null&&!c.g?'<span class="tag b">Sin ubicación</span>':"");
-  return '<div class="cl'+(vi?" vis":"")+(vi&&JUST[c.c]?" just":"")+'"><div class="nb">'+(i+1)+'</div><div><div class="nm">'+esc(c.n)+(c.fa&&c.fa.length>2&&norm(c.fa)!==norm(c.n)?' <span class="ds">· '+esc(c.fa)+"</span>":"")+"</div>"+
+  var cer=!vi&&esHoy()&&NEAR[c.c]!=null;
+  return '<div class="cl'+(vi?" vis":"")+(vi&&JUST[c.c]?" just":"")+(cer?" cerca":"")+'"><div class="nb">'+(i+1)+'</div><div><div class="nm">'+esc(c.n)+(c.fa&&c.fa.length>2&&norm(c.fa)!==norm(c.n)?' <span class="ds">· '+esc(c.fa)+"</span>":"")+"</div>"+
     '<div class="ds">'+esc(c.dir)+(c.com?", "+esc(c.com):"")+" · "+esc(c.c)+"</div>"+
     (c.hor||c.ref?'<div class="ds">'+(c.hor?"Pedidos "+esc(c.hor):"")+(c.hor&&c.ref?" · ":"")+(c.ref?esc(c.ref):"")+"</div>":"")+
     etaHTML(c)+
-    (t?"<div>"+t+"</div>":"")+
+    (cer?'<div><span class="tag cer">A '+NEAR[c.c]+' m de ti</span></div>':"")+(t?"<div>"+t+"</div>":"")+
     (VDR&&AV&&AV.hayVentas&&AV.foco&&AV.foco.length?bitsHTML(focoBits(c)):"")+(VDR&&AV&&AV.hayVentas&&!compro(c)?'<div><span class="tag w">Sin compra en el mes</span></div>':"")+
     '<div class="act"><a class="btn small" target="_blank" rel="noopener" href="'+esc(irURL(c))+'">Cómo llegar</a>'+(DATA&&DATA.ped?'<a class="btn gold small" href="pedidos.html?cod='+encodeURIComponent(c.c)+'">Pedido</a>':"")+(VDR?'<button type="button" class="btn ghost small" data-act="ficha" data-c="'+esc(c.c)+'">Ficha</button>':"")+
     (c.tel&&c.tel.replace(/\D/g,"").length>=8?'<a class="btn ghost small" href="tel:'+esc(c.tel.replace(/[^\d+]/g,""))+'">Llamar</a>':"")+
@@ -704,7 +720,7 @@ function ubicar(cb){if(!navigator.geolocation){cb(null);return}
   navigator.geolocation.getCurrentPosition(function(p){cb({la:p.coords.latitude,lo:p.coords.longitude})},function(){cb(null)},{enableHighAccuracy:true,timeout:12000,maximumAge:60000})}
 function quieto(){var a=document.activeElement;return !(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"))}
 /* ---------- Llegada validada por GPS ---------- */
-var GPSMSG="Buscando tu ubicación…",ENV={},ULTCHK=0,WATCH=null;
+var GPSMSG="Buscando tu ubicación…",ENV={},ULTCHK=0,WATCH=null,NEAR={};
 function candidatos(){return delDia(DIA).filter(function(c){return !visto(c.c)&&c.la!=null&&c.src!=="dudosa"})}
 function metros(a,b){return Math.round(dist(a,b)*1000)}
 function chequear(cod,manual){if(!PUEDE||view!=="ruta"||!esHoy()||!navigator.geolocation)return;
@@ -712,16 +728,20 @@ function chequear(cod,manual){if(!PUEDE||view!=="ruta"||!esHoy()||!navigator.geo
   navigator.geolocation.getCurrentPosition(function(p){procesar({la:p.coords.latitude,lo:p.coords.longitude,acc:p.coords.accuracy},cod,manual)},
     function(){if(manual){delete ENV[cod];refrescar();toast("No se pudo leer tu ubicación. Activa el GPS y el permiso de ubicación.")}GPSMSG="Sin acceso al GPS: activa la ubicación para validar tus visitas.";refrescar()},
     {enableHighAccuracy:true,timeout:15000,maximumAge:manual?0:10000})}
+/* La visita YA NO se marca sola: el GPS solo avisa qué clientes tienes cerca.
+   Se valida cuando el vendedor toca "Marcar llegada" en el cliente que está atendiendo y está a R m o menos. */
 function procesar(pos,cod,manual){var R=(DATA&&DATA.radio)||50;
-  GPSMSG="GPS activo (precisión ±"+Math.round(pos.acc)+" m). Se valida automáticamente al estar a "+R+" m o menos.";
-  var c=null;
-  if(cod)c=delDia(DIA).filter(function(x){return x.c===cod})[0];
-  else{var cs=candidatos().map(function(x){return [metros(pos,x),x]}).filter(function(z){return z[0]<=R}).sort(function(a,b){return a[0]-b[0]});c=cs.length?cs[0][1]:null}
+  var cs=candidatos().map(function(x){return [metros(pos,x),x]}).filter(function(z){return z[0]<=R}).sort(function(a,b){return a[0]-b[0]});
+  NEAR={};cs.forEach(function(z){NEAR[z[1].c]=z[0]});
+  GPSMSG="GPS activo (±"+Math.round(pos.acc)+" m). Toca \"Marcar llegada\" en el cliente que estás atendiendo: se valida si estás a "+R+" m o menos."+
+    (cs.length>1?" Tienes "+cs.length+" clientes cerca, marcados en dorado: marca solo el que atendiste.":cs.length?" Estás cerca de "+cs[0][1].n+".":"");
+  if(!cod||!manual){refrescar();return}
+  var c=delDia(DIA).filter(function(x){return x.c===cod})[0];
   if(!c){refrescar();return}
   if(ENV[c.c]&&!manual)return;
   ENV[c.c]=1;refrescar();
   api("marcarVisita",[VEND,c.c,pos.la,pos.lo,Math.round(pos.acc)]).then(function(r){delete ENV[c.c];
-    if(r.marcado){DATA.vis=DATA.vis||{};DATA.vis[c.c]={h:r.h,por:SES.n,d:r.d};justo(c.c);save("fe_rut_"+VEND,DATA);toast("✓ Llegada registrada: "+c.n+(r.d!=null?" ("+r.d+" m)":""))}
+    if(r.marcado){delete NEAR[c.c];DATA.vis=DATA.vis||{};DATA.vis[c.c]={h:r.h,por:SES.n,d:r.d};justo(c.c);save("fe_rut_"+VEND,DATA);toast("✓ Llegada registrada: "+c.n+(r.d!=null?" ("+r.d+" m)":""))}
     else if(manual){toast(r.motivo==="lejos"?"Estás a "+r.d+" m de "+c.n+". Si estás en la puerta, la ubicación guardada está mal: toca \"Actualizar ubicación\".":r.motivo==="precision"?"Señal GPS débil (±"+r.prec+" m). Sal a un lugar abierto y vuelve a intentar.":"Este cliente no tiene ubicación confiable: párate en la puerta y toca \"Fijar ubicación aquí\".")}
     refrescar()},function(e){delete ENV[c.c];refrescar();if(manual)toast(String(e&&e.message||e))})}
 function refrescar(){if(view==="ruta"&&!MAPA&&quieto()){var y=window.scrollY;render();window.scrollTo(0,y)}}
@@ -833,8 +853,8 @@ document.addEventListener("click",function(e){var b=e.target.closest("[data-act]
   else if(a==="popinf"){INF={busy:true};render();api("informePOP",[]).then(function(r){INF=r;render()},function(er){INF=null;render();toast(String(er&&er.message||er))})}
   else if(a==="llegue"){if(!ENV[b.dataset.c])chequear(b.dataset.c,true)}
   else if(a==="ubic"){ubicar2(b.dataset.c)}
-  else if(a==="gps"){if(ORIG){ORIG=null;ORD=null;render();toast("Secuencia del día desde las 9:00.");return}
-    toast("Buscando tu ubicación…");ubicar(function(p){if(!p){toast("No se pudo obtener tu ubicación. Revisa el permiso del GPS.");return}ORIG=p;ORD=null;render();toast("Secuencia recalculada desde donde estás y la hora actual.")})}
+  else if(a==="gps"){if(ORIG){ORIG=null;ORD=null;try{localStorage.removeItem(seqKey())}catch(e){}render();toast("Secuencia del día desde las 9:00.");return}
+    toast("Buscando tu ubicación…");ubicar(function(p){if(!p){toast("No se pudo obtener tu ubicación. Revisa el permiso del GPS.");return}ORIG=p;ORD=null;try{localStorage.removeItem(seqKey())}catch(e){}render();toast("Secuencia recalculada desde donde estás y la hora actual.")})}
 });
 document.addEventListener("input",function(e){if(e.target.id==="fq"){fq=e.target.value;document.getElementById("lst").innerHTML=lstHTML(lista())}});
 
