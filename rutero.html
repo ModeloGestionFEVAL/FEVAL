@@ -277,6 +277,14 @@ nav.tabs{border-top:2px solid var(--gold)}nav.tabs button[aria-current="page"]{b
 .hcat{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}.hcat span{font-size:11px;color:var(--muted)}.hcat b{font-size:13px;display:block}
 .btn.gold{background:var(--gold);color:#fff;border-color:var(--gold)}
 .btn.ubq{background:var(--gold-soft);border-color:var(--gold);color:var(--ink)}
+
+.hcg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}.hcg div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center}.hcg b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.hcg span{font-size:11px;font-weight:700;color:var(--muted)}
+.hcg .ok b{color:#1E8E5A}.hcg .pa b{color:#B87400}.hcg .no b{color:#C8372D}.hcg .pe b{color:var(--ink)}
+.hci{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}.hci:last-child{border-bottom:0}
+.hci .dot{flex:none;width:12px;height:12px;border-radius:50%;margin-top:5px}.dot.ok{background:#1E8E5A}.dot.pa{background:#D98E04}.dot.no{background:#C8372D}.dot.pe{background:#9AA3B2}
+.hci .tx{flex:1;min-width:0}.hci .tx b{display:block;font-size:15px}.hci .tx small{display:block;color:var(--muted);font-size:12px;margin-top:2px}.hci .tx em{display:block;font-style:normal;font-size:13px;margin-top:3px}
+.hci .mt{flex:none;text-align:right;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}.hci .mt small{display:block;font-weight:600;color:var(--muted);font-size:11px}
+nav.tabs [data-t="calle"]{white-space:normal;line-height:1.15}
 </style>
 </head>
 <body>
@@ -397,7 +405,7 @@ function calcA(){var A=AV,dh=A.dh||{tot:0,pas:0,rest:0},M=A.meta||{},mc=M.cat||{
   var vTot=A.venta||vt,tTot=M.venta||tt;
   MCATS.concat([MTOT]).forEach(function(c){var v=c.k==="tot"?vTot:(vc[c.k]||0),t=c.k==="tot"?tTot:(mc[c.k]||0),x=rr(v,t),mx=pool*MW[c.k]/sw;
     rows.push({c:c,v:v,t:t,av:x.av,rra:x.a,rrt:x.tg,proy:x.pr,rr100:x.c,mx:mx,pro:t&&x.pr!=null?mx*factorA(c.k,x.pr):0})});
-  var vivo=DATA&&DATA.vis?Object.keys(DATA.vis).length:0,vm=(A.vis?A.vis.mes:0)+Math.max(0,vivo-(A.vis?A.vis.hoy:0));
+  var vivo=DATA&&DATA.vis?Object.keys(DATA.vis).length:0,vm=(A.vis?A.vis.mes:0)+(A.vis&&A.vis.fac?0:Math.max(0,vivo-(A.vis?A.vis.hoy:0)));
   var cart=cartera(),cc=cart.filter(compro).length;
   var ex=[{n:"Visitas",a:vm,t:M.visMes||0,u:"visitas",mx:B.base*B.vis},{n:"Concreción de clientes",a:cc,t:M.cliCompra||0,u:"clientes con compra",mx:B.base*B.cli}];
   ex.forEach(function(e){e.x=rr(e.a,e.t);e.ok=!!e.t&&e.a>=e.t;e.pro=e.ok?e.mx:0});
@@ -530,10 +538,33 @@ function vCliente(){var c=DATA?DATA.cli.filter(function(x){return x.c===CLI})[0]
   h+='<section class="card avc"><h3>Visitas</h3><span>'+(vc?vc[0]+" este mes · última el "+esc(fcorta(vc[1])):"Sin visitas registradas este mes")+"</span>"+(vt?'<span style="color:var(--good);font-weight:600">Hoy visitado a las '+esc(vt.h||"")+(vt.d!=null?" ("+vt.d+" m del local)":"")+"</span>":"")+"</section>";
   return h}
 
+
+/* v38: Hoy a la calle — entregas de FEVAL GO de los clientes del vendedor */
+var CALLE={d:load("fe_calle"),err:"",car:false};
+function cargarCalle(){CALLE.car=true;CALLE.err="";if(view==="calle")render();
+  api("getHoyCalle",[]).then(function(d){CALLE.d=d;CALLE.car=false;save("fe_calle",d);if(view==="calle")render()},
+    function(e){CALLE.car=false;CALLE.err=(e&&e.message)||"No se pudo cargar.";if(view==="calle")render()})}
+var EST_HC={ENTREGADO:["ok","Entregado"],PARCIAL:["pa","Parcial"],NO_ENTREGADO:["no","Rechazado"],PENDIENTE:["pe","Por entregar"]};
+function vCalle(){var d=CALLE.d,h='<h2 style="margin:14px 0 2px">Hoy a la calle</h2>';
+  if(d&&d.fecha!==hoy())d=null;
+  if(!d){return h+'<section class="card"><p class="empty" style="margin:0">'+(CALLE.car?"Cargando las entregas de hoy…":esc(CALLE.err||"Sin datos todavía."))+'</p>'+(CALLE.car?"":'<div style="margin-top:8px"><button type="button" class="btn small" data-act="calleR">Reintentar</button></div>')+"</section>"}
+  var P=d.p,c={ENTREGADO:0,PARCIAL:0,NO_ENTREGADO:0,PENDIENTE:0},m=0;P.forEach(function(x){c[x.est]=(c[x.est]||0)+1;m+=x.monto});
+  h+='<p class="sub">Tus clientes con despacho hoy: '+P.length+' pedidos · '+pesos(m)+'. Actualizado '+esc(d.act)+(CALLE.car?" · actualizando…":"")+'</p>';
+  if(CALLE.err)h+='<p class="sub" style="color:#C8372D">'+esc(CALLE.err)+"</p>";
+  h+='<div class="hcg"><div class="ok"><b>'+c.ENTREGADO+'</b><span>Entregados</span></div><div class="pa"><b>'+c.PARCIAL+'</b><span>Parciales</span></div><div class="no"><b>'+c.NO_ENTREGADO+'</b><span>Rechazados</span></div><div class="pe"><b>'+c.PENDIENTE+'</b><span>Por entregar</span></div></div>';
+  h+='<div style="margin:4px 0 10px"><button type="button" class="btn small" data-act="calleR">↻ Actualizar</button></div>';
+  if(!P.length)return h+'<section class="card"><p class="empty" style="margin:0">Hoy no hay despachos para tus clientes.</p></section>';
+  [["NO_ENTREGADO","Rechazados: llama al cliente"],["PARCIAL","Entregas parciales"],["PENDIENTE","Por entregar"],["ENTREGADO","Entregados"]].forEach(function(g){
+    var L=P.filter(function(x){return x.est===g[0]});if(!L.length)return;var e=EST_HC[g[0]];
+    h+='<section class="card"><h3>'+g[1]+" ("+L.length+")</h3>"+L.map(function(x){
+      var det=x.est==="PENDIENTE"?"Llega aprox. "+esc(x.llega):(x.hora?"A las "+esc(x.hora):"");
+      var mot=(x.mot?esc(x.mot):"")+(x.obs?(x.mot?" · ":"")+esc(x.obs):"");
+      return '<div class="hci"><span class="dot '+e[0]+'"></span><div class="tx"><b>'+esc(x.cli)+"</b><small>"+esc(x.dir)+(x.com?", "+esc(x.com):"")+" · Pedido "+esc(x.ped)+"</small>"+(det?"<small>"+det+"</small>":"")+(mot?"<em>"+mot+"</em>":"")+(x.foto?'<em><a href="'+esc(x.foto)+'" target="_blank" rel="noopener">Ver foto</a></em>':"")+'</div><div class="mt">'+pesos(x.monto)+(x.noEnt&&x.est==="PARCIAL"?"<small>No entregado "+pesos(x.noEnt)+"</small>":"")+"</div></div>"}).join("")+"</section>"});
+  return h}
 function render(){var m=document.getElementById("main");
   if(MAP&&!(view==="ruta"&&MAPA))quitarMapa();
-  m.innerHTML=view==="ruta"?vRuta():view==="avance"?vAvance():view==="cober"?vCober():view==="bono"?vBono():view==="concretar"?vConcretar():view==="falta"?vFalta():view==="cliente"?vCliente():vEquipo();
-  if(VDR){var hs=document.getElementById("hsub");if(hs)hs.textContent=view==="avance"||view==="concretar"?"Mi avance":view==="cober"||view==="falta"?"Cobertura":view==="bono"?"Bono variable":view==="cliente"?"Ficha del cliente":"Rutero";}
+  m.innerHTML=view==="ruta"?vRuta():view==="avance"?vAvance():view==="cober"?vCober():view==="bono"?vBono():view==="concretar"?vConcretar():view==="falta"?vFalta():view==="cliente"?vCliente():view==="calle"?vCalle():vEquipo();
+  if(VDR){var hs=document.getElementById("hsub");if(hs)hs.textContent=view==="avance"||view==="concretar"?"Mi avance":view==="cober"||view==="falta"?"Cobertura":view==="bono"?"Bono variable":view==="cliente"?"Ficha del cliente":view==="calle"?"Hoy a la calle":"Rutero";}
   if(VDR){var nb=document.querySelectorAll("nav.tabs [data-t]");for(var ni=0;ni<nb.length;ni++){var vv=view==="concretar"?"avance":view==="falta"?"cober":view;var on=nb[ni].dataset.t===vv||(view==="cliente"&&nb[ni].dataset.t===(CPREV==="concretar"?"avance":CPREV==="falta"?"cober":CPREV));if(on)nb[ni].setAttribute("aria-current","page");else nb[ni].removeAttribute("aria-current")}}
   var ats=m.querySelectorAll("circle[data-to]");if(ats.length)requestAnimationFrame(function(){requestAnimationFrame(function(){for(var ai=0;ai<ats.length;ai++)ats[ai].style.strokeDashoffset=ats[ai].getAttribute("data-to")})});
   if(PUEDE)moverEstante();
@@ -827,7 +858,8 @@ var tt;function toast(s){var t=document.getElementById("toast");t.textContent=s;
 
 document.addEventListener("toggle",function(e){var t=e.target;if(t&&t.dataset&&t.dataset.op!=null){var k=+t.dataset.op;if(t.open)MB.op=k;else if(MB.op===k)MB.op=null}},true);
 document.addEventListener("click",function(e){var b=e.target.closest("[data-act]");if(!b)return;var a=b.dataset.act;
-  if(a==="tab"){var t=b.dataset.t;view=t;CF=b.dataset.f||"";PRALL=false;MAPA=false;POPV=false;render();window.scrollTo(0,0);if(t!=="ruta"&&Date.now()-AVT>5*60*1000)cargarAvance();return}
+  if(a==="calleR"){cargarCalle();return}
+  if(a==="tab"){var t=b.dataset.t;view=t;if(t==="calle")cargarCalle();CF=b.dataset.f||"";PRALL=false;MAPA=false;POPV=false;render();window.scrollTo(0,0);if(t!=="ruta"&&Date.now()-AVT>5*60*1000)cargarAvance();return}
   if(a==="ficha"){CPREV=view==="cliente"?CPREV:view;CLI=b.dataset.c;view="cliente";render();window.scrollTo(0,0);return}
   if(a==="prall"){PRALL=true;render();return}
   if(a==="tk"){MB.tk=b.dataset.k;var y1=window.scrollY;render();window.scrollTo(0,y1);return}
@@ -858,7 +890,7 @@ document.addEventListener("click",function(e){var b=e.target.closest("[data-act]
 });
 document.addEventListener("input",function(e){if(e.target.id==="fq"){fq=e.target.value;document.getElementById("lst").innerHTML=lstHTML(lista())}});
 
-if(PUEDE){var nv=document.querySelector("nav.tabs .wrap");if(nv)nv.innerHTML=VDR?'<button data-act="tab" data-t="avance" aria-current="page">Mi avance</button><button data-act="tab" data-t="cober">Cobertura</button><button data-act="tab" data-t="bono">Bono $</button><button data-act="tab" data-t="ruta">Rutero</button><button data-act="salir">Salir</button>':'<button data-act="equipo" aria-current="page">Rutero</button><button data-act="salir">Salir</button>'}
+if(PUEDE){var nv=document.querySelector("nav.tabs .wrap");if(nv)nv.innerHTML=VDR?'<button data-act="tab" data-t="avance" aria-current="page">Mi avance</button><button data-act="tab" data-t="cober">Cobertura</button><button data-act="tab" data-t="bono">Bono $</button><button data-act="tab" data-t="ruta">Rutero</button><button data-act="tab" data-t="calle">Hoy a la calle</button><button data-act="salir">Salir</button>':'<button data-act="equipo" aria-current="page">Rutero</button><button data-act="salir">Salir</button>'}
 if(VDR){AV=load("fe_av_"+SES.n);abrir(SES.n);view="avance";render();cargarAvance()}else render();
 if(!VDR)api("getConfig").then(function(j){if(!j)return;try{var x=JSON.parse(j);if(x.eq&&x.eq.vend){eq=x.eq;save("fe_eq",eq);if(view==="equipo")render()}}catch(e){}},function(){});
 </script>

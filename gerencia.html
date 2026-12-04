@@ -142,6 +142,13 @@ nav{border-top:2px solid var(--gold)}.tab[aria-current=page]{background:var(--go
 .ro{display:inline-block;font-size:11px;font-weight:700;background:var(--gold-soft);color:#8a6a24;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:middle}
 .chips2{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 8px}.chips2 button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font:600 13px var(--body);color:var(--ink);cursor:pointer}.chips2 button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .card .supc+.supc{margin-top:10px}
+
+.hcg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}.hcg div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center}.hcg b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.hcg span{font-size:11px;font-weight:700;color:var(--muted)}
+.hcg .ok b{color:#1E8E5A}.hcg .pa b{color:#B87400}.hcg .no b{color:#C8372D}
+table.hct{width:100%;border-collapse:collapse;font-size:13px}table.hct th{font-size:11px;color:var(--muted);text-align:right;padding:6px;border-bottom:2px solid var(--gold)}table.hct td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}table.hct th:first-child,table.hct td:first-child{text-align:left}
+table.hct tr.tot td{font-weight:800;border-top:2px solid var(--gold)}
+.hci{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}.hci:last-child{border-bottom:0}.hci .dot{flex:none;width:11px;height:11px;border-radius:50%;margin-top:5px}.dot.pa{background:#D98E04}.dot.no{background:#C8372D}
+.hci .tx{flex:1;min-width:0}.hci .tx b{display:block;font-size:14px}.hci .tx small{display:block;color:var(--muted);font-size:12px;margin-top:2px}.hci .tx em{display:block;font-style:normal;font-size:13px;margin-top:2px}.hci .mt{flex:none;text-align:right;font-size:13px;font-weight:700}
 </style>
 </head>
 <body>
@@ -261,14 +268,42 @@ function vRanking(){return '<h2 style="margin:14px 0 4px">Ranking de vendedores<
 function vVend(){var x=V.filter(function(z){return z.ruta===VEND})[0],A=agg([x]),b=bono1(x);
   return '<div style="margin-top:12px"><button type="button" class="back" data-go="'+BACK+'">‹ Volver</button></div><h2 style="margin:8px 0 2px">'+x.n+'</h2><p class="sub">'+x.ruta+' · territorio '+x.terr+' · supervisor '+x.sup+'</p>'+ventaCard(A,"Venta del mes")+catCard(A)+kpi2(A)+(ROL==="fin"?"":
   '<section class="card"><div class="th"><h3>Bono proyectado</h3><span class="pill '+(b>=S.base?"p-ok":b>=S.base*0.8?"p-mid":"p-bad")+'">'+pc(b/S.base)+'</span></div><div class="var"><div><span>PROYECTADO</span><b>'+$(b)+'</b></div><div><span>AL 100 %</span><b>'+$(S.base)+'</b></div></div></section>')}
-var ICO={feval:'<path d="M4 19V10M10 19V5M16 19v-7M22 19H2"/>',equipo:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 19c0-3 3-5 6-5s6 2 6 5M15 19c0-2 1.5-3.5 4-3.5"/>',ranking:'<path d="M6 20V12M12 20V6M18 20v-4"/>',inicio:'<path d="M3 11l9-7 9 7M5 10v10h14V10"/>',salir:'<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/>'};
-function tabs(){var T=[["feval","FEVAL"],["equipo","Equipos"],["ranking","Ranking"],ROL==="fin"?["salir","Salir"]:["inicio","Inicio"]],cur=VIEW==="vend"?BACK:VIEW;
+var ICO={feval:'<path d="M4 19V10M10 19V5M16 19v-7M22 19H2"/>',equipo:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 19c0-3 3-5 6-5s6 2 6 5M15 19c0-2 1.5-3.5 4-3.5"/>',ranking:'<path d="M6 20V12M12 20V6M18 20v-4"/>',calle:'<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',inicio:'<path d="M3 11l9-7 9 7M5 10v10h14V10"/>',salir:'<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/>'};
+function tabs(){var T=[["feval","FEVAL"],["equipo","Equipos"],["ranking","Ranking"],["calle","Hoy a la calle"],ROL==="fin"?["salir","Salir"]:["inicio","Inicio"]],cur=VIEW==="vend"?BACK:VIEW;
   document.getElementById("tabs").innerHTML=T.map(function(t){return '<button type="button" class="tab" data-go="'+t[0]+'"'+(cur===t[0]?' aria-current="page"':"")+'><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICO[t[0]]||ICO.salir)+"</svg>"+t[1]+"</button>"}).join("")}
 function vEstado(){if(!D&&CARGANDO)return '<section class="card" style="margin-top:16px"><h3>Cargando el avance de FEVAL…</h3><p class="sub">Leyendo la venta y las metas desde la planilla.</p></section>';
   if(!D)return '<section class="card" style="margin-top:16px"><h3>No se pudo cargar</h3><p class="sub">'+esc(ERR)+'</p><button type="button" class="back" data-act="recargar">Reintentar</button></section>';
   if(!V.length)return '<section class="card" style="margin-top:16px"><h3>Sin metas para este mes</h3><p class="sub">La hoja Metas no tiene filas de '+esc(D.mes)+'. Cárgalas y vuelve a abrir.</p></section>';return ""}
-function render(){var st=vEstado(),h=st||(VIEW==="equipo"?vEquipo():VIEW==="ranking"?vRanking():VIEW==="vend"?vVend():vFeval());
-  document.getElementById("main").innerHTML=h;document.getElementById("hsub").textContent=(ROL==="fin"?"Finanzas · ":"Gerencia · ")+(VIEW==="equipo"?"Equipos":VIEW==="ranking"?"Ranking":VIEW==="vend"?"Vendedor":"FEVAL");
+
+/* v38: Hoy a la calle — consolidado de entregas FEVAL GO con filtro por supervisor */
+var CALLE={d:null,err:"",car:false},HCS="Todos";
+try{CALLE.d=JSON.parse(localStorage.getItem("fe_calleG")||"null")}catch(e){}
+function hoyL(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function cargarCalle(){CALLE.car=true;CALLE.err="";if(VIEW==="calle")render();
+  api("getHoyCalle",[]).then(function(d){CALLE.d=d;CALLE.car=false;try{localStorage.setItem("fe_calleG",JSON.stringify(d))}catch(e){}if(VIEW==="calle")render()},
+    function(e){CALLE.car=false;CALLE.err=(e&&e.message)||"No se pudo cargar.";if(VIEW==="calle")render()})}
+function cntHC(L){var c={n:L.length,ENTREGADO:0,PARCIAL:0,NO_ENTREGADO:0,PENDIENTE:0,m:0,ne:0};L.forEach(function(x){c[x.est]=(c[x.est]||0)+1;c.m+=x.monto;c.ne+=x.est==="NO_ENTREGADO"?x.monto:(x.est==="PARCIAL"?x.noEnt:0)});return c}
+function vCalleG(){var d=CALLE.d,h='<h2 style="margin:14px 0 2px">Hoy a la calle</h2>';
+  if(d&&d.fecha!==hoyL())d=null;
+  if(!d)return h+'<section class="card"><h3>'+(CALLE.car?"Cargando las entregas de hoy…":"No se pudo cargar")+'</h3>'+(CALLE.car?"":'<p class="sub">'+esc(CALLE.err)+'</p><button type="button" class="back" data-act="calleR">Reintentar</button>')+"</section>";
+  var sups=["Todos"];d.p.forEach(function(x){if(sups.indexOf(x.sup)<0)sups.push(x.sup)});if(sups.indexOf(HCS)<0)HCS="Todos";
+  var P=HCS==="Todos"?d.p:d.p.filter(function(x){return x.sup===HCS}),c=cntHC(P);
+  h+='<p class="sub">Despachos de FEVAL GO de hoy. Actualizado '+esc(d.act)+(CALLE.car?" · actualizando…":"")+'</p>'+(CALLE.err?'<p class="sub" style="color:#C8372D">'+esc(CALLE.err)+"</p>":"");
+  h+='<div class="chips2">'+sups.map(function(s){return '<button type="button" data-hcs="'+esc(s)+'" class="'+(s===HCS?"on":"")+'">'+esc(s)+"</button>"}).join("")+'<button type="button" data-act="calleR">↻</button></div>';
+  h+='<div class="hcg"><div class="ok"><b>'+c.ENTREGADO+'</b><span>Entregados</span></div><div class="pa"><b>'+c.PARCIAL+'</b><span>Parciales</span></div><div class="no"><b>'+c.NO_ENTREGADO+'</b><span>Rechazados</span></div><div><b>'+c.PENDIENTE+'</b><span>Por entregar</span></div></div>';
+  h+='<section class="card"><div class="var"><div><span>PEDIDOS EN LA CALLE</span><b>'+c.n+" · "+$(c.m)+'</b></div><div><span>NO ENTREGADO (rechazos + parciales)</span><b>'+$(c.ne)+"</b></div></div></section>";
+  if(!P.length)return h+'<section class="card"><p class="sub" style="margin:0">Sin despachos para este filtro.</p></section>';
+  var V={};P.forEach(function(x){(V[x.vend]||(V[x.vend]=[])).push(x)});
+  var filas=Object.keys(V).map(function(k){var q=cntHC(V[k]);q.v=k;q.s=V[k][0].sup;return q}).sort(function(a,b){return (b.NO_ENTREGADO+b.PARCIAL)-(a.NO_ENTREGADO+a.PARCIAL)||b.n-a.n});
+  h+='<section class="card"><h3>Por vendedor</h3><div style="overflow-x:auto"><table class="hct"><thead><tr><th>Vendedor</th><th>Ped.</th><th>Entr.</th><th>Parc.</th><th>Rech.</th><th>Pend.</th><th>%</th></tr></thead><tbody>'+
+    filas.map(function(q){var hecho=q.n?Math.round(100*(q.n-q.PENDIENTE)/q.n):0;return "<tr><td>"+esc(q.v)+(HCS==="Todos"?'<br><small style="color:var(--muted)">'+esc(q.s)+"</small>":"")+"</td><td>"+q.n+"</td><td>"+q.ENTREGADO+"</td><td>"+q.PARCIAL+"</td><td>"+(q.NO_ENTREGADO?'<b style="color:#C8372D">'+q.NO_ENTREGADO+"</b>":0)+"</td><td>"+q.PENDIENTE+"</td><td>"+hecho+"%</td></tr>"}).join("")+
+    '<tr class="tot"><td>Total</td><td>'+c.n+"</td><td>"+c.ENTREGADO+"</td><td>"+c.PARCIAL+"</td><td>"+c.NO_ENTREGADO+"</td><td>"+c.PENDIENTE+"</td><td>"+(c.n?Math.round(100*(c.n-c.PENDIENTE)/c.n):0)+"%</td></tr></tbody></table></div></section>";
+  var I=P.filter(function(x){return x.est==="NO_ENTREGADO"||x.est==="PARCIAL"});
+  if(I.length)h+='<section class="card"><h3>Rechazos y parciales ('+I.length+")</h3>"+I.map(function(x){var mot=(x.mot?esc(x.mot):"")+(x.obs?(x.mot?" · ":"")+esc(x.obs):"");
+    return '<div class="hci"><span class="dot '+(x.est==="PARCIAL"?"pa":"no")+'"></span><div class="tx"><b>'+esc(x.cli)+"</b><small>"+esc(x.vend)+" · "+(x.est==="PARCIAL"?"Parcial":"Rechazado")+(x.hora?" a las "+esc(x.hora):"")+" · Pedido "+esc(x.ped)+"</small>"+(mot?"<em>"+mot+"</em>":"")+(x.foto?'<em><a href="'+esc(x.foto)+'" target="_blank" rel="noopener">Ver foto</a></em>':"")+'</div><div class="mt">'+$(x.est==="PARCIAL"?x.noEnt:x.monto)+"</div></div>"}).join("")+"</section>";
+  return h}
+function render(){var st=VIEW==="calle"?"":vEstado(),h=st||(VIEW==="calle"?vCalleG():VIEW==="equipo"?vEquipo():VIEW==="ranking"?vRanking():VIEW==="vend"?vVend():vFeval());
+  document.getElementById("main").innerHTML=h;document.getElementById("hsub").textContent=(ROL==="fin"?"Finanzas · ":"Gerencia · ")+(VIEW==="calle"?"Hoy a la calle":VIEW==="equipo"?"Equipos":VIEW==="ranking"?"Ranking":VIEW==="vend"?"Vendedor":"FEVAL");
   var sb=document.getElementById("simbar");if(CARGANDO&&D){sb.style.display="";sb.textContent="Actualizando…"}else if(ERR&&D){sb.style.display="";sb.textContent=ERR}else if(D&&!D.hayVentas){sb.style.display="";sb.textContent="Aún no hay venta cargada de "+MESES[+D.mes.slice(5,7)-1]+": se muestran las metas."}else sb.style.display="none";tabs()}
 function anillo(p,txt,col,sz){sz=sz||104;var r=sz/2-8,C=2*Math.PI*r;return '<svg width="'+sz+'" height="'+sz+'" viewBox="0 0 '+sz+" "+sz+'" aria-hidden="true" style="flex:none"><circle cx="'+sz/2+'" cy="'+sz/2+'" r="'+r+'" fill="none" stroke="#e3e7ee" stroke-width="10"/><circle cx="'+sz/2+'" cy="'+sz/2+'" r="'+r+'" fill="none" stroke="'+(col||"#b8944a")+'" stroke-width="10" stroke-linecap="round" stroke-dasharray="'+C.toFixed(1)+'" stroke-dashoffset="'+(C*(1-Math.min(1,Math.max(0,p)))).toFixed(1)+'" transform="rotate(-90 '+sz/2+" "+sz/2+')"/><text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" font-size="'+(sz>90?21:16)+'" font-weight="700" fill="#14213a" font-family="IBM Plex Sans,sans-serif">'+txt+"</text></svg>"}
 function mm(n){return "$"+(n/1e6).toFixed(n>=1e7?1:2).replace(".",",")+" M"}
@@ -286,7 +321,9 @@ document.addEventListener("click",function(e){var b,y=window.scrollY;
   if((b=e.target.closest("[data-sel]"))){SEL=b.dataset.sel;render();return}
   if((b=e.target.closest("[data-sup]"))){SEL=b.dataset.sup;VIEW="equipo";render();window.scrollTo(0,0);return}
   if((b=e.target.closest("[data-vend]"))){BACK=VIEW;VEND=b.dataset.vend;VIEW="vend";render();window.scrollTo(0,0);return}
-  if((b=e.target.closest("[data-go]"))){VIEW=b.dataset.go;render();window.scrollTo(0,0)}});
+  if((b=e.target.closest("[data-hcs]"))){HCS=b.dataset.hcs;render();window.scrollTo(0,y);return}
+  if((b=e.target.closest("[data-act=calleR]"))){cargarCalle();return}
+  if((b=e.target.closest("[data-go]"))){VIEW=b.dataset.go;if(VIEW==="calle")cargarCalle();render();window.scrollTo(0,0)}});
 document.getElementById("logo").src=LOGO;if(SES&&SES.t){if(D)CARGANDO=false;render();cargar()}
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
 }
