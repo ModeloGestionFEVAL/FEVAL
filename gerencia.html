@@ -149,6 +149,11 @@ table.hct{width:100%;border-collapse:collapse;font-size:13px}table.hct th{font-s
 table.hct tr.tot td{font-weight:800;border-top:2px solid var(--gold)}
 .hci{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}.hci:last-child{border-bottom:0}.hci .dot{flex:none;width:11px;height:11px;border-radius:50%;margin-top:5px}.dot.pa{background:#D98E04}.dot.no{background:#C8372D}
 .hci .tx{flex:1;min-width:0}.hci .tx b{display:block;font-size:14px}.hci .tx small{display:block;color:var(--muted);font-size:12px;margin-top:2px}.hci .tx em{display:block;font-style:normal;font-size:13px;margin-top:2px}.hci .mt{flex:none;text-align:right;font-size:13px;font-weight:700}
+
+.dot.ok{background:#1E8E5A}.dot.pe{background:#9AA3B2}
+.hcb{display:flex;height:10px;border-radius:999px;overflow:hidden;background:#e3e7ee;margin:8px 0 6px}.hcb i{display:block;height:100%}.hcb .ok{background:#1E8E5A}.hcb .pa{background:#D98E04}.hcb .no{background:#C8372D}
+.cam h3{margin:0}.cam .sub{margin:2px 0 0}.cam .nx{font-size:13px;margin-top:6px}.cam .nx b{font-weight:700}
+.cam .pn{flex:none;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 12px var(--body);color:#fff}.pn.ok{background:#1E8E5A}.pn.pa{background:#D98E04}.pn.no{background:#C8372D}.pn.pe{background:#9AA3B2}
 </style>
 </head>
 <body>
@@ -283,6 +288,21 @@ function cargarCalle(){CALLE.car=true;CALLE.err="";if(VIEW==="calle")render();
   api("getHoyCalle",[]).then(function(d){CALLE.d=d;CALLE.car=false;try{localStorage.setItem("fe_calleG",JSON.stringify(d))}catch(e){}if(VIEW==="calle")render()},
     function(e){CALLE.car=false;CALLE.err=(e&&e.message)||"No se pudo cargar.";if(VIEW==="calle")render()})}
 function cntHC(L){var c={n:L.length,ENTREGADO:0,PARCIAL:0,NO_ENTREGADO:0,PENDIENTE:0,m:0,ne:0};L.forEach(function(x){c[x.est]=(c[x.est]||0)+1;c.m+=x.monto;c.ne+=x.est==="NO_ENTREGADO"?x.monto:(x.est==="PARCIAL"?x.noEnt:0)});return c}
+var HCM="vend",HCO={};
+var ECAM={ENTREGADO:["ok","Entregado"],PARCIAL:["pa","Parcial"],NO_ENTREGADO:["no","Rechazado"],PENDIENTE:["pe","Por entregar"]};
+function vCamiones(P){var C={};P.forEach(function(x){(C[x.veh]||(C[x.veh]=[])).push(x)});
+  return Object.keys(C).sort(function(a,b){return a-b}).map(function(k){var L=C[k].slice().sort(function(a,b){return a.par-b.par}),q=cntHC(L),n=q.n||1,he=q.n-q.PENDIENTE;
+    var rutas=[],cond="",ult="",cob=0;L.forEach(function(x){if(x.ruta&&rutas.indexOf(x.ruta)<0)rutas.push(x.ruta);if(x.cond)cond=x.cond;if(x.hora&&x.hora>ult)ult=x.hora;cob+=x.cob||0});
+    var sig=L.filter(function(x){return x.est==="PENDIENTE"})[0],ab=!!HCO[k];
+    return '<section class="card cam"><div class="th"><h3>Camión '+esc(k)+'</h3><span class="pill '+(he===q.n?"p-ok":he?"p-mid":"p-bad")+'">'+he+" de "+q.n+'</span></div>'+
+      '<p class="sub">'+esc(rutas.join(" · "))+(cond?" · "+esc(cond):" · aún sin registros")+"</p>"+
+      '<div class="hcb"><i class="ok" style="width:'+(100*q.ENTREGADO/n)+'%"></i><i class="pa" style="width:'+(100*q.PARCIAL/n)+'%"></i><i class="no" style="width:'+(100*q.NO_ENTREGADO/n)+'%"></i></div>'+
+      '<p class="sub">'+q.ENTREGADO+" entregados · "+q.PARCIAL+" parciales · "+q.NO_ENTREGADO+" rechazados · "+q.PENDIENTE+" por entregar"+(ult?" · último registro "+esc(ult):"")+"</p>"+
+      '<div class="var" style="margin-top:8px"><div><span>CARGA</span><b>'+$(q.m)+'</b></div><div><span>COBRADO</span><b>'+$(cob)+'</b></div></div>'+
+      (sig?'<p class="nx">Siguiente: <b>'+sig.par+" · "+esc(sig.cli)+"</b>"+(sig.llega?" · plan "+esc(sig.llega):"")+"</p>":'<p class="nx"><b>Ruta terminada</b></p>')+
+      '<div style="margin-top:8px"><button type="button" class="back" data-hco="'+esc(k)+'">'+(ab?"Ocultar puntos":"Ver los "+q.n+" puntos")+"</button></div>"+
+      (ab?L.map(function(x){var e=ECAM[x.est]||ECAM.PENDIENTE,mot=(x.mot?esc(x.mot):"")+(x.obs?(x.mot?" · ":"")+esc(x.obs):"");
+        return '<div class="hci"><span class="pn '+e[0]+'">'+x.par+'</span><div class="tx"><b>'+esc(x.cli)+"</b><small>"+esc(x.dir)+(x.com?", "+esc(x.com):"")+"</small><small>"+e[1]+(x.hora?" a las "+esc(x.hora):(x.llega?" · plan "+esc(x.llega):""))+(x.fp?" · "+esc(x.fp):"")+" · "+esc(x.vend)+"</small>"+(mot?"<em>"+mot+"</em>":"")+'</div><div class="mt">'+$(x.monto)+"</div></div>"}).join(""):"")+"</section>"}).join("")}
 function vCalleG(){var d=CALLE.d,h='<h2 style="margin:14px 0 2px">Hoy a la calle</h2>';
   if(d&&d.fecha!==hoyL())d=null;
   if(!d)return h+'<section class="card"><h3>'+(CALLE.car?"Cargando las entregas de hoy…":"No se pudo cargar")+'</h3>'+(CALLE.car?"":'<p class="sub">'+esc(CALLE.err)+'</p><button type="button" class="back" data-act="calleR">Reintentar</button>')+"</section>";
@@ -293,6 +313,8 @@ function vCalleG(){var d=CALLE.d,h='<h2 style="margin:14px 0 2px">Hoy a la calle
   h+='<div class="hcg"><div class="ok"><b>'+c.ENTREGADO+'</b><span>Entregados</span></div><div class="pa"><b>'+c.PARCIAL+'</b><span>Parciales</span></div><div class="no"><b>'+c.NO_ENTREGADO+'</b><span>Rechazados</span></div><div><b>'+c.PENDIENTE+'</b><span>Por entregar</span></div></div>';
   h+='<section class="card"><div class="var"><div><span>PEDIDOS EN LA CALLE</span><b>'+c.n+" · "+$(c.m)+'</b></div><div><span>NO ENTREGADO (rechazos + parciales)</span><b>'+$(c.ne)+"</b></div></div></section>";
   if(!P.length)return h+'<section class="card"><p class="sub" style="margin:0">Sin despachos para este filtro.</p></section>';
+  h+='<div class="chips2"><button type="button" data-hcm="vend" class="'+(HCM==="vend"?"on":"")+'">Por vendedor</button><button type="button" data-hcm="cam" class="'+(HCM==="cam"?"on":"")+'">Por camión</button></div>';
+  if(HCM==="cam")return h+vCamiones(P);
   var V={};P.forEach(function(x){(V[x.vend]||(V[x.vend]=[])).push(x)});
   var filas=Object.keys(V).map(function(k){var q=cntHC(V[k]);q.v=k;q.s=V[k][0].sup;return q}).sort(function(a,b){return (b.NO_ENTREGADO+b.PARCIAL)-(a.NO_ENTREGADO+a.PARCIAL)||b.n-a.n});
   h+='<section class="card"><h3>Por vendedor</h3><div style="overflow-x:auto"><table class="hct"><thead><tr><th>Vendedor</th><th>Ped.</th><th>Entr.</th><th>Parc.</th><th>Rech.</th><th>Pend.</th><th>%</th></tr></thead><tbody>'+
@@ -321,6 +343,8 @@ document.addEventListener("click",function(e){var b,y=window.scrollY;
   if((b=e.target.closest("[data-sel]"))){SEL=b.dataset.sel;render();return}
   if((b=e.target.closest("[data-sup]"))){SEL=b.dataset.sup;VIEW="equipo";render();window.scrollTo(0,0);return}
   if((b=e.target.closest("[data-vend]"))){BACK=VIEW;VEND=b.dataset.vend;VIEW="vend";render();window.scrollTo(0,0);return}
+  if((b=e.target.closest("[data-hcm]"))){HCM=b.dataset.hcm;render();window.scrollTo(0,y);return}
+  if((b=e.target.closest("[data-hco]"))){HCO[b.dataset.hco]=!HCO[b.dataset.hco];render();window.scrollTo(0,y);return}
   if((b=e.target.closest("[data-hcs]"))){HCS=b.dataset.hcs;render();window.scrollTo(0,y);return}
   if((b=e.target.closest("[data-act=calleR]"))){cargarCalle();return}
   if((b=e.target.closest("[data-go]"))){VIEW=b.dataset.go;if(VIEW==="calle")cargarCalle();render();window.scrollTo(0,0)}});
