@@ -302,7 +302,32 @@ function vCamiones(P){var C={};P.forEach(function(x){(C[x.veh]||(C[x.veh]=[])).p
       (sig?'<p class="nx">Siguiente: <b>'+sig.par+" · "+esc(sig.cli)+"</b>"+(sig.llega?" · plan "+esc(sig.llega):"")+"</p>":'<p class="nx"><b>Ruta terminada</b></p>')+
       '<div style="margin-top:8px"><button type="button" class="back" data-hco="'+esc(k)+'">'+(ab?"Ocultar puntos":"Ver los "+q.n+" puntos")+"</button></div>"+
       (ab?L.map(function(x){var e=ECAM[x.est]||ECAM.PENDIENTE,mot=(x.mot?esc(x.mot):"")+(x.obs?(x.mot?" · ":"")+esc(x.obs):"");
-        return '<div class="hci"><span class="pn '+e[0]+'">'+x.par+'</span><div class="tx"><b>'+esc(x.cli)+"</b><small>"+esc(x.dir)+(x.com?", "+esc(x.com):"")+"</small><small>"+e[1]+(x.hora?" a las "+esc(x.hora):(x.llega?" · plan "+esc(x.llega):""))+(x.fp?" · "+esc(x.fp):"")+" · "+esc(x.vend)+"</small>"+(mot?"<em>"+mot+"</em>":"")+'</div><div class="mt">'+$(x.monto)+"</div></div>"}).join(""):"")+"</section>"}).join("")}
+        return '<div class="hci"><span class="pn '+e[0]+'">'+x.par+'</span><div class="tx"><b>'+esc(x.cli)+"</b><small>"+esc(x.dir)+(x.com?", "+esc(x.com):"")+"</small><small>"+e[1]+(x.hora?" a las "+esc(x.hora):(x.llega?" · plan "+esc(x.llega):""))+(x.fp?" · "+esc(x.fp):"")+" · "+esc(x.vend)+"</small>"+(mot?"<em>"+mot+"</em>":"")+"<div>"+facBtn(x)+'</div></div><div class="mt">'+$(x.monto)+"</div></div>"}).join(""):"")+"</section>"}).join("")}
+/* v41: la factura completa de un punto de Hoy a la calle */
+var FACS={},FACK="";
+function facPesos(n){return "$"+String(Math.round(n||0)).replace(/\B(?=(\d{3})+(?!\d))/g,".")}
+function facCerrar(){var m=document.getElementById("facM");if(m)m.parentNode.removeChild(m);FACK=""}
+function facPinta(html){var m=document.getElementById("facM");
+  if(!m){m=document.createElement("div");m.id="facM";m.setAttribute("style","position:fixed;top:0;left:0;right:0;bottom:0;z-index:100000;background:rgba(10,20,40,.5);display:flex;align-items:flex-end;justify-content:center");
+    m.addEventListener("click",function(e){if(e.target===m||e.target.closest("[data-facx]"))facCerrar()});document.body.appendChild(m)}
+  m.innerHTML='<div style="background:#fff;color:#14213a;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 14px 22px;box-sizing:border-box;font-size:14px;line-height:1.35">'+html+
+    '<button type="button" data-facx="1" style="display:block;width:100%;margin-top:14px;padding:12px;border:1px solid #cfd6e2;border-radius:10px;background:#f3f5f9;color:#14213a;font-weight:700;font-size:15px;font-family:inherit;cursor:pointer">Cerrar</button></div>'}
+function facTabla(f){var g="color:#6b7689;font-size:12px",td="padding:8px 6px;border-bottom:1px solid #e3e7ee;vertical-align:top;font-size:14px;color:#14213a;background:none;";
+  var h='<div style="'+g+';margin-top:6px">'+(f.fac?"Factura N° <b style=\"color:#14213a\">"+esc(f.fac)+"</b> · ":"")+"Pedido "+esc(f.ped)+(f.pago?" · <b style=\"color:#14213a\">"+esc(f.pago)+"</b>":"")+"</div>";
+  if(!f.items||!f.items.length)return h+'<p style="margin:14px 0 0">No hay detalle de productos cargado para este pedido. Total del pedido: <b>'+facPesos(f.monto)+"</b></p>";
+  h+='<table style="width:100%;table-layout:fixed;border-collapse:collapse;margin-top:10px"><tr><th style="width:44px;text-align:right;'+g+';padding:6px;border-bottom:2px solid #e3e7ee">CANT.</th><th style="text-align:left;'+g+';padding:6px;border-bottom:2px solid #e3e7ee">PRODUCTO</th><th style="width:84px;text-align:right;'+g+';padding:6px;border-bottom:2px solid #e3e7ee">TOTAL</th></tr>'+
+    f.items.map(function(i){return '<tr><td style="'+td+'text-align:right">'+esc(i.q)+'</td><td style="'+td+'text-align:left;white-space:normal;overflow-wrap:anywhere;font-weight:400">'+esc(i.n)+'<div style="'+g+';white-space:normal">'+(i.c?"Cód. "+esc(i.c):"")+(i.pu?(i.c?" · ":"")+facPesos(i.pu)+" c/u":"")+'</div></td><td style="'+td+'text-align:right;white-space:nowrap">'+facPesos(i.t)+"</td></tr>"}).join("")+
+    '<tr><td style="border:0"></td><td style="padding:10px 6px;font-weight:800;font-size:16px;text-align:left;border:0">Total factura</td><td style="padding:10px 6px;text-align:right;font-weight:800;font-size:16px;white-space:nowrap;border:0">'+facPesos(f.total)+"</td></tr></table>";
+  return h+'<div style="'+g+'">Neto '+facPesos(f.neto)+" · IVA 19 % "+facPesos(f.iva)+" · "+f.items.length+(f.items.length===1?" producto":" productos")+" · precios con IVA</div>"}
+function verFacturaCalle(k){var d=CALLE.d,x=null;if(d&&d.p)d.p.forEach(function(i){if(!x&&i.veh+"|"+i.par===k)x=i});if(!x)return;
+  var kk=d.fecha+"|"+k;FACK=kk;
+  var cab='<div style="color:#6b7689;font-size:12px;letter-spacing:.04em">FACTURA · RUTA '+esc(x.veh)+" · PARADA "+esc(x.par)+'</div><div style="font-size:19px;font-weight:800;margin-top:2px">'+esc(x.cli)+'</div><div style="color:#6b7689;font-size:13px">'+esc(x.dir)+(x.com?", "+esc(x.com):"")+(x.vend?" · "+esc(x.vend):"")+"</div>";
+  if(FACS[kk]){facPinta(cab+facTabla(FACS[kk]));return}
+  facPinta(cab+'<p style="margin:14px 0 0">Cargando la factura…</p>');
+  api("getFacturaCalle",[d.fecha,x.veh,x.par]).then(function(f){FACS[kk]=f;if(FACK===kk)facPinta(cab+facTabla(f))},
+    function(e){if(FACK===kk)facPinta(cab+'<p style="margin:14px 0 0;color:#C8372D">No se pudo cargar la factura: '+esc((e&&e.message)||"sin conexión")+"</p>")})}
+function facBtn(x){return '<button type="button" data-fac="'+esc(x.veh+"|"+x.par)+'" style="display:inline-block;margin-top:6px;padding:6px 10px;border:1px solid #cfd6e2;border-radius:8px;background:#fff;color:#14213a;font-weight:600;font-size:12px;font-family:inherit;cursor:pointer">🧾 Ver factura</button>'}
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-fac]");if(!b)return;e.preventDefault();e.stopPropagation();verFacturaCalle(b.dataset.fac)},true);
 function vCalleG(){var d=CALLE.d,h='<h2 style="margin:14px 0 2px">Hoy a la calle</h2>';
   if(d&&d.fecha!==hoyL())d=null;
   if(!d)return h+'<section class="card"><h3>'+(CALLE.car?"Cargando las entregas de hoy…":"No se pudo cargar")+'</h3>'+(CALLE.car?"":'<p class="sub">'+esc(CALLE.err)+'</p><button type="button" class="back" data-act="calleR">Reintentar</button>')+"</section>";
@@ -322,7 +347,7 @@ function vCalleG(){var d=CALLE.d,h='<h2 style="margin:14px 0 2px">Hoy a la calle
     '<tr class="tot"><td>Total</td><td>'+c.n+"</td><td>"+c.ENTREGADO+"</td><td>"+c.PARCIAL+"</td><td>"+c.NO_ENTREGADO+"</td><td>"+c.PENDIENTE+"</td><td>"+(c.n?Math.round(100*(c.n-c.PENDIENTE)/c.n):0)+"%</td></tr></tbody></table></div></section>";
   var I=P.filter(function(x){return x.est==="NO_ENTREGADO"||x.est==="PARCIAL"});
   if(I.length)h+='<section class="card"><h3>Rechazos y parciales ('+I.length+")</h3>"+I.map(function(x){var mot=(x.mot?esc(x.mot):"")+(x.obs?(x.mot?" · ":"")+esc(x.obs):"");
-    return '<div class="hci"><span class="dot '+(x.est==="PARCIAL"?"pa":"no")+'"></span><div class="tx"><b>'+esc(x.cli)+"</b><small>"+esc(x.vend)+" · "+(x.est==="PARCIAL"?"Parcial":"Rechazado")+(x.hora?" a las "+esc(x.hora):"")+" · Pedido "+esc(x.ped)+"</small>"+(mot?"<em>"+mot+"</em>":"")+(x.foto?'<em><a href="'+esc(x.foto)+'" target="_blank" rel="noopener">Ver foto</a></em>':"")+'</div><div class="mt">'+$(x.est==="PARCIAL"?x.noEnt:x.monto)+"</div></div>"}).join("")+"</section>";
+    return '<div class="hci"><span class="dot '+(x.est==="PARCIAL"?"pa":"no")+'"></span><div class="tx"><b>'+esc(x.cli)+"</b><small>"+esc(x.vend)+" · "+(x.est==="PARCIAL"?"Parcial":"Rechazado")+(x.hora?" a las "+esc(x.hora):"")+" · Pedido "+esc(x.ped)+"</small>"+(mot?"<em>"+mot+"</em>":"")+(x.foto?'<em><a href="'+esc(x.foto)+'" target="_blank" rel="noopener">Ver foto</a></em>':"")+"<div>"+facBtn(x)+'</div></div><div class="mt">'+$(x.est==="PARCIAL"?x.noEnt:x.monto)+"</div></div>"}).join("")+"</section>";
   return h}
 function render(){var st=VIEW==="calle"?"":vEstado(),h=st||(VIEW==="calle"?vCalleG():VIEW==="equipo"?vEquipo():VIEW==="ranking"?vRanking():VIEW==="vend"?vVend():vFeval());
   document.getElementById("main").innerHTML=h;document.getElementById("hsub").textContent=(ROL==="fin"?"Finanzas · ":"Gerencia · ")+(VIEW==="calle"?"Hoy a la calle":VIEW==="equipo"?"Equipos":VIEW==="ranking"?"Ranking":VIEW==="vend"?"Vendedor":"FEVAL");

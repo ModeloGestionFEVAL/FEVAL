@@ -283,6 +283,7 @@ nav.tabs{border-top:2px solid var(--gold)}nav.tabs button[aria-current="page"]{b
 .hci{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}.hci:last-child{border-bottom:0}
 .hci .dot{flex:none;width:12px;height:12px;border-radius:50%;margin-top:5px}.dot.ok{background:#1E8E5A}.dot.pa{background:#D98E04}.dot.no{background:#C8372D}.dot.pe{background:#9AA3B2}
 .hci .tx{flex:1;min-width:0}.hci .tx b{display:block;font-size:15px}.hci .tx small{display:block;color:var(--muted);font-size:12px;margin-top:2px}.hci .tx em{display:block;font-style:normal;font-size:13px;margin-top:3px}
+.hci.tap{cursor:pointer}.hci .tx .rp{display:block;color:var(--muted);font-size:12px;margin-top:3px}.hcx{margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}.hcx b{font-size:14px}.hcx .bt{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.hcx .bt a{flex:1;min-width:130px}
 .hci .mt{flex:none;text-align:right;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}.hci .mt small{display:block;font-weight:600;color:var(--muted);font-size:11px}
 nav.tabs [data-t="calle"]{white-space:normal;line-height:1.15}
 </style>
@@ -545,6 +546,41 @@ function cargarCalle(){CALLE.car=true;CALLE.err="";if(view==="calle")render();
   api("getHoyCalle",[]).then(function(d){CALLE.d=d;CALLE.car=false;save("fe_calle",d);if(view==="calle")render()},
     function(e){CALLE.car=false;CALLE.err=(e&&e.message)||"No se pudo cargar.";if(view==="calle")render()})}
 var EST_HC={ENTREGADO:["ok","Entregado"],PARCIAL:["pa","Parcial"],NO_ENTREGADO:["no","Rechazado"],PENDIENTE:["pe","Por entregar"]};
+/* v41: la factura completa de un punto de Hoy a la calle */
+var FACS={},FACK="";
+function facPesos(n){return "$"+String(Math.round(n||0)).replace(/\B(?=(\d{3})+(?!\d))/g,".")}
+function facCerrar(){var m=document.getElementById("facM");if(m)m.parentNode.removeChild(m);FACK=""}
+function facPinta(html){var m=document.getElementById("facM");
+  if(!m){m=document.createElement("div");m.id="facM";m.setAttribute("style","position:fixed;top:0;left:0;right:0;bottom:0;z-index:100000;background:rgba(10,20,40,.5);display:flex;align-items:flex-end;justify-content:center");
+    m.addEventListener("click",function(e){if(e.target===m||e.target.closest("[data-facx]"))facCerrar()});document.body.appendChild(m)}
+  m.innerHTML='<div style="background:#fff;color:#14213a;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 14px 22px;box-sizing:border-box;font-size:14px;line-height:1.35">'+html+
+    '<button type="button" data-facx="1" style="display:block;width:100%;margin-top:14px;padding:12px;border:1px solid #cfd6e2;border-radius:10px;background:#f3f5f9;color:#14213a;font-weight:700;font-size:15px;font-family:inherit;cursor:pointer">Cerrar</button></div>'}
+function facTabla(f){var g="color:#6b7689;font-size:12px",td="padding:8px 6px;border-bottom:1px solid #e3e7ee;vertical-align:top;font-size:14px;color:#14213a;background:none;";
+  var h='<div style="'+g+';margin-top:6px">'+(f.fac?"Factura N° <b style=\"color:#14213a\">"+esc(f.fac)+"</b> · ":"")+"Pedido "+esc(f.ped)+(f.pago?" · <b style=\"color:#14213a\">"+esc(f.pago)+"</b>":"")+"</div>";
+  if(!f.items||!f.items.length)return h+'<p style="margin:14px 0 0">No hay detalle de productos cargado para este pedido. Total del pedido: <b>'+facPesos(f.monto)+"</b></p>";
+  h+='<table style="width:100%;table-layout:fixed;border-collapse:collapse;margin-top:10px"><tr><th style="width:44px;text-align:right;'+g+';padding:6px;border-bottom:2px solid #e3e7ee">CANT.</th><th style="text-align:left;'+g+';padding:6px;border-bottom:2px solid #e3e7ee">PRODUCTO</th><th style="width:84px;text-align:right;'+g+';padding:6px;border-bottom:2px solid #e3e7ee">TOTAL</th></tr>'+
+    f.items.map(function(i){return '<tr><td style="'+td+'text-align:right">'+esc(i.q)+'</td><td style="'+td+'text-align:left;white-space:normal;overflow-wrap:anywhere;font-weight:400">'+esc(i.n)+'<div style="'+g+';white-space:normal">'+(i.c?"Cód. "+esc(i.c):"")+(i.pu?(i.c?" · ":"")+facPesos(i.pu)+" c/u":"")+'</div></td><td style="'+td+'text-align:right;white-space:nowrap">'+facPesos(i.t)+"</td></tr>"}).join("")+
+    '<tr><td style="border:0"></td><td style="padding:10px 6px;font-weight:800;font-size:16px;text-align:left;border:0">Total factura</td><td style="padding:10px 6px;text-align:right;font-weight:800;font-size:16px;white-space:nowrap;border:0">'+facPesos(f.total)+"</td></tr></table>";
+  return h+'<div style="'+g+'">Neto '+facPesos(f.neto)+" · IVA 19 % "+facPesos(f.iva)+" · "+f.items.length+(f.items.length===1?" producto":" productos")+" · precios con IVA</div>"}
+function verFacturaCalle(k){var d=CALLE.d,x=null;if(d&&d.p)d.p.forEach(function(i){if(!x&&i.veh+"|"+i.par===k)x=i});if(!x)return;
+  var kk=d.fecha+"|"+k;FACK=kk;
+  var cab='<div style="color:#6b7689;font-size:12px;letter-spacing:.04em">FACTURA · RUTA '+esc(x.veh)+" · PARADA "+esc(x.par)+'</div><div style="font-size:19px;font-weight:800;margin-top:2px">'+esc(x.cli)+'</div><div style="color:#6b7689;font-size:13px">'+esc(x.dir)+(x.com?", "+esc(x.com):"")+(x.vend?" · "+esc(x.vend):"")+"</div>";
+  if(FACS[kk]){facPinta(cab+facTabla(FACS[kk]));return}
+  facPinta(cab+'<p style="margin:14px 0 0">Cargando la factura…</p>');
+  api("getFacturaCalle",[d.fecha,x.veh,x.par]).then(function(f){FACS[kk]=f;if(FACK===kk)facPinta(cab+facTabla(f))},
+    function(e){if(FACK===kk)facPinta(cab+'<p style="margin:14px 0 0;color:#C8372D">No se pudo cargar la factura: '+esc((e&&e.message)||"sin conexión")+"</p>")})}
+function facBtn(x){return '<button type="button" data-fac="'+esc(x.veh+"|"+x.par)+'" style="display:inline-block;margin-top:6px;padding:6px 10px;border:1px solid #cfd6e2;border-radius:8px;background:#fff;color:#14213a;font-weight:600;font-size:12px;font-family:inherit;cursor:pointer">🧾 Ver factura</button>'}
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-fac]");if(!b)return;e.preventDefault();e.stopPropagation();verFacturaCalle(b.dataset.fac)},true);
+/* v40: el vendedor toca un cliente y ve qué transportista lo lleva, con su número */
+function telLindo(t){t=String(t||"");return t.length===9?t.charAt(0)+" "+t.slice(1,5)+" "+t.slice(5):t}
+function calleRep(x){var k=x.veh+"|"+x.par,ab=CALLE.ab===k,nom=x.cond?String(x.cond).split(" ").slice(0,2).join(" "):"";
+  var h='<span class="rp">🚚 Ruta '+esc(x.veh)+(nom?" · "+esc(nom):" · transportista por confirmar")+(ab?"":" · toca para contactarlo")+"</span>";
+  if(!ab)return h;
+  if(!x.cond)return h+'<div class="hcx">Todavía no sabemos quién lleva la ruta '+esc(x.veh)+". Aparece cuando el transportista registra su primera entrega del día.</div>";
+  if(!x.tel)return h+'<div class="hcx"><b>'+esc(x.cond)+"</b><br>No tenemos su número cargado. Pídeselo a tu supervisor.</div>";
+  var yo=String((typeof SES!=="undefined"&&SES&&SES.n)||"").trim(),pn=String(x.cond).split(" ")[0];
+  var msg="Hola "+pn+", soy "+(yo?yo+", ":"")+"vendedor de FEVAL. Te escribo por el pedido "+x.ped+" de mi cliente "+x.cli+" ("+x.dir+(x.com?", "+x.com:"")+"): ";
+  return h+'<div class="hcx"><b>'+esc(x.cond)+"</b>"+esc(telLindo(x.tel))+'<div class="bt"><a class="btn small" href="tel:+56'+esc(x.tel)+'">📞 Llamar</a><a class="btn small" target="_blank" rel="noopener" href="https://wa.me/56'+esc(x.tel)+"?text="+encodeURIComponent(msg)+'">💬 WhatsApp</a></div></div>'}
 function vCalle(){var d=CALLE.d,h='<h2 style="margin:14px 0 2px">Hoy a la calle</h2>';
   if(d&&d.fecha!==hoy())d=null;
   if(!d){return h+'<section class="card"><p class="empty" style="margin:0">'+(CALLE.car?"Cargando las entregas de hoy…":esc(CALLE.err||"Sin datos todavía."))+'</p>'+(CALLE.car?"":'<div style="margin-top:8px"><button type="button" class="btn small" data-act="calleR">Reintentar</button></div>')+"</section>"}
@@ -559,7 +595,7 @@ function vCalle(){var d=CALLE.d,h='<h2 style="margin:14px 0 2px">Hoy a la calle<
     h+='<section class="card"><h3>'+g[1]+" ("+L.length+")</h3>"+L.map(function(x){
       var det=x.est==="PENDIENTE"?"Llega aprox. "+esc(x.llega):(x.hora?"A las "+esc(x.hora):"");
       var mot=(x.mot?esc(x.mot):"")+(x.obs?(x.mot?" · ":"")+esc(x.obs):"");
-      return '<div class="hci"><span class="dot '+e[0]+'"></span><div class="tx"><b>'+esc(x.cli)+"</b><small>"+esc(x.dir)+(x.com?", "+esc(x.com):"")+" · Pedido "+esc(x.ped)+"</small>"+(det?"<small>"+det+"</small>":"")+(mot?"<em>"+mot+"</em>":"")+(x.foto?'<em><a href="'+esc(x.foto)+'" target="_blank" rel="noopener">Ver foto</a></em>':"")+'</div><div class="mt">'+pesos(x.monto)+(x.noEnt&&x.est==="PARCIAL"?"<small>No entregado "+pesos(x.noEnt)+"</small>":"")+"</div></div>"}).join("")+"</section>"});
+      return '<div class="hci tap" data-act="calleX" data-k="'+esc(x.veh+"|"+x.par)+'"><span class="dot '+e[0]+'"></span><div class="tx"><b>'+esc(x.cli)+"</b><small>"+esc(x.dir)+(x.com?", "+esc(x.com):"")+" · Pedido "+esc(x.ped)+"</small>"+(det?"<small>"+det+"</small>":"")+(mot?"<em>"+mot+"</em>":"")+(x.foto?'<em><a href="'+esc(x.foto)+'" target="_blank" rel="noopener">Ver foto</a></em>':"")+calleRep(x)+"<div>"+facBtn(x)+'</div></div><div class="mt">'+pesos(x.monto)+(x.noEnt&&x.est==="PARCIAL"?"<small>No entregado "+pesos(x.noEnt)+"</small>":"")+"</div></div>"}).join("")+"</section>"});
   return h}
 function render(){var m=document.getElementById("main");
   if(MAP&&!(view==="ruta"&&MAPA))quitarMapa();
@@ -859,6 +895,7 @@ var tt;function toast(s){var t=document.getElementById("toast");t.textContent=s;
 document.addEventListener("toggle",function(e){var t=e.target;if(t&&t.dataset&&t.dataset.op!=null){var k=+t.dataset.op;if(t.open)MB.op=k;else if(MB.op===k)MB.op=null}},true);
 document.addEventListener("click",function(e){var b=e.target.closest("[data-act]");if(!b)return;var a=b.dataset.act;
   if(a==="calleR"){cargarCalle();return}
+  if(a==="calleX"){if(e.target.closest("a"))return;var kx=b.dataset.k;CALLE.ab=CALLE.ab===kx?null:kx;render();return}
   if(a==="tab"){var t=b.dataset.t;view=t;if(t==="calle")cargarCalle();CF=b.dataset.f||"";PRALL=false;MAPA=false;POPV=false;render();window.scrollTo(0,0);if(t!=="ruta"&&Date.now()-AVT>5*60*1000)cargarAvance();return}
   if(a==="ficha"){CPREV=view==="cliente"?CPREV:view;CLI=b.dataset.c;view="cliente";render();window.scrollTo(0,0);return}
   if(a==="prall"){PRALL=true;render();return}
