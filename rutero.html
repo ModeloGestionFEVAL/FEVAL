@@ -542,6 +542,37 @@ function vCliente(){var c=DATA?DATA.cli.filter(function(x){return x.c===CLI})[0]
 
 /* v38: Hoy a la calle — entregas de FEVAL GO de los clientes del vendedor */
 var CALLE={d:load("fe_calle"),err:"",car:false};
+/* v42: Inventario bodega (informe de stock de Disvet) */
+var INV={d:null,car:false,err:"",q:"",f:"",lin:""};
+function cargarInv(){INV.car=true;INV.err="";if(view==="stock")render();
+  api("getStockBodega",[]).then(function(d){INV.d=d;INV.car=false;if(view==="stock")render()},function(e){INV.car=false;INV.err=(e&&e.message)||"No se pudo cargar.";if(view==="stock")render()})}
+function invN(n){return String(Math.round(n||0)).replace(/\B(?=(\d{3})+(?!\d))/g,".")}
+function invEst(i){return i.u<=0?"sin":(i.f>1&&i.u<i.f)?"bajo":"ok"}
+function invCant(i){return i.f>1?invN(i.cj)+" cj"+(i.fr?" + "+invN(i.fr)+" un":""):invN(i.u)+" un"}
+function invDias(f,h){if(!f||!h)return 0;return Math.round((new Date(h+"T12:00:00")-new Date(f+"T12:00:00"))/864e5)}
+function invFecha(f){var p=String(f||"").split("-");return p.length===3?p[2]+"-"+p[1]+"-"+p[0]:f}
+function vStock(){var d=INV.d,h='<h2 style="margin:14px 0 2px">Stock bodega</h2>';
+  if(!d)return h+'<section class="card"><p class="sub">'+(INV.err?"No se pudo cargar: "+esc(INV.err):"Cargando el stock…")+'</p>'+(INV.err?'<button type="button" class="back" data-inv="rec">Reintentar</button>':"")+"</section>";
+  if(!d.items.length)return h+'<section class="card"><p class="sub">'+esc(d.msg||"Sin productos.")+"</p></section>";
+  var dias=invDias(d.fecha,d.hoy),sin=d.items.filter(function(i){return invEst(i)==="sin"}).length,bajo=d.items.filter(function(i){return invEst(i)==="bajo"}).length;
+  var L=[];d.items.forEach(function(i){if(i.lin&&L.indexOf(i.lin)<0)L.push(i.lin)});L.sort();
+  h+='<p class="sub">Stock de bodega según Disvet al <b>'+esc(invFecha(d.fecha))+'</b>. Si aquí dice sin stock, Disvet no lo va a facturar.</p>';
+  if(dias>=1)h+='<section class="card" style="background:var(--warn-soft);border-color:#e2c48d;gap:4px"><b>El informe tiene '+dias+(dias===1?" día":" días")+'</b><span class="sub" style="color:var(--ink)">Lo que se vendió después de esa fecha no está descontado. Confírmalo con tu supervisor antes de ofrecer algo que sale con poco stock.</span></section>';
+  h+='<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px">'+
+    [["",invN(d.items.length),"productos"],["sin",sin,"sin stock"],["bajo",bajo,"menos de 1 caja"]].map(function(k){var on=INV.f===k[0];
+      return '<button type="button" data-invf="'+k[0]+'" style="border:1px solid '+(on?"var(--accent)":"var(--line)")+';background:'+(on?"var(--accent-soft)":"var(--surface)")+';border-radius:12px;padding:10px 4px;font:inherit;cursor:pointer;color:var(--ink)"><b style="display:block;font-size:20px;color:'+(k[0]==="sin"&&sin?"var(--bad)":k[0]==="bajo"&&bajo?"var(--warn)":"var(--accent)")+'">'+k[1]+'</b><span class="sub">'+k[2]+"</span></button>"}).join("")+"</div>";
+  h+='<input id="invq" type="search" placeholder="Buscar producto o código" value="'+esc(INV.q)+'" style="width:100%;box-sizing:border-box;margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;font:inherit;font-size:15px">';
+  h+='<div class="chips" style="margin-top:8px">'+['<button type="button" data-invl="" class="chip" style="border:0;cursor:pointer;padding:7px 12px;border-radius:999px;font:600 13px var(--body);margin:0 6px 6px 0;color:'+(INV.lin?"var(--ink);background:var(--accent-soft)":"#fff;background:var(--accent)")+'">Todas las líneas</button>'].concat(L.map(function(l){var on=INV.lin===l;return '<button type="button" data-invl="'+esc(l)+'" class="chip" style="border:0;cursor:pointer;padding:7px 12px;border-radius:999px;font:600 13px var(--body);margin:0 6px 6px 0;color:'+(on?"#fff;background:var(--accent)":"var(--ink);background:var(--accent-soft)")+'">'+esc(l)+"</button>"})).join("")+"</div>";
+  return h+'<section class="card" style="padding:6px 14px;gap:0" id="invL">'+invLista()+'</section>'}
+function invLista(){var d=INV.d,q=INV.q.trim().toLowerCase(),o={sin:0,bajo:1,ok:2};
+  var X=d.items.filter(function(i){return(!INV.f||invEst(i)===INV.f)&&(!INV.lin||i.lin===INV.lin)&&(!q||(i.desc+" "+i.cod+" "+i.cat+" "+i.agr).toLowerCase().indexOf(q)>=0)})
+    .sort(function(a,b){return o[invEst(a)]-o[invEst(b)]||String(a.desc).localeCompare(String(b.desc),"es")});
+  if(!X.length)return '<p class="sub" style="padding:12px 0">No hay productos con ese filtro.</p>';
+  return X.slice(0,400).map(function(i){var e=invEst(i);return '<div style="display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)"><div style="flex:1;min-width:0"><div style="font-weight:650;font-size:14.5px;line-height:1.25">'+esc(i.desc)+'</div><div class="sub">Cód. '+esc(i.cod)+(i.med?" · "+esc(i.med):"")+(i.cat?" · "+esc(i.cat):"")+'</div></div><div style="text-align:right;flex:none"><b style="font-size:15px;color:'+(e==="sin"?"var(--bad)":e==="bajo"?"var(--warn)":"var(--ink)")+'">'+(e==="sin"?"Sin stock":invCant(i))+"</b>"+(e!=="sin"&&i.f>1?'<div class="sub">'+invN(i.u)+" un</div>":"")+"</div></div>"}).join("")+(X.length>400?'<p class="sub">Mostrando 400 de '+X.length+". Usa el buscador.</p>":"")}
+document.addEventListener("input",function(e){if(e.target&&e.target.id==="invq"){INV.q=e.target.value;var l=document.getElementById("invL");if(l)l.innerHTML=invLista()}});
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-invf],[data-invl],[data-inv]");if(!b)return;
+  if(b.dataset.inv==="rec"){cargarInv();return}
+  if(b.hasAttribute("data-invf"))INV.f=INV.f===b.dataset.invf?"":b.dataset.invf;else INV.lin=b.dataset.invl;var y=window.scrollY;render();window.scrollTo(0,y)});
 function cargarCalle(){CALLE.car=true;CALLE.err="";if(view==="calle")render();
   api("getHoyCalle",[]).then(function(d){CALLE.d=d;CALLE.car=false;save("fe_calle",d);if(view==="calle")render()},
     function(e){CALLE.car=false;CALLE.err=(e&&e.message)||"No se pudo cargar.";if(view==="calle")render()})}
@@ -599,8 +630,8 @@ function vCalle(){var d=CALLE.d,h='<h2 style="margin:14px 0 2px">Hoy a la calle<
   return h}
 function render(){var m=document.getElementById("main");
   if(MAP&&!(view==="ruta"&&MAPA))quitarMapa();
-  m.innerHTML=view==="ruta"?vRuta():view==="avance"?vAvance():view==="cober"?vCober():view==="bono"?vBono():view==="concretar"?vConcretar():view==="falta"?vFalta():view==="cliente"?vCliente():view==="calle"?vCalle():vEquipo();
-  if(VDR){var hs=document.getElementById("hsub");if(hs)hs.textContent=view==="avance"||view==="concretar"?"Mi avance":view==="cober"||view==="falta"?"Cobertura":view==="bono"?"Bono variable":view==="cliente"?"Ficha del cliente":view==="calle"?"Hoy a la calle":"Rutero";}
+  m.innerHTML=view==="ruta"?vRuta():view==="avance"?vAvance():view==="cober"?vCober():view==="bono"?vBono():view==="concretar"?vConcretar():view==="falta"?vFalta():view==="cliente"?vCliente():view==="calle"?vCalle():view==="stock"?vStock():vEquipo();
+  if(VDR){var hs=document.getElementById("hsub");if(hs)hs.textContent=view==="avance"||view==="concretar"?"Mi avance":view==="cober"||view==="falta"?"Cobertura":view==="bono"?"Bono variable":view==="cliente"?"Ficha del cliente":view==="calle"?"Hoy a la calle":view==="stock"?"Stock bodega":"Rutero";}
   if(VDR){var nb=document.querySelectorAll("nav.tabs [data-t]");for(var ni=0;ni<nb.length;ni++){var vv=view==="concretar"?"avance":view==="falta"?"cober":view;var on=nb[ni].dataset.t===vv||(view==="cliente"&&nb[ni].dataset.t===(CPREV==="concretar"?"avance":CPREV==="falta"?"cober":CPREV));if(on)nb[ni].setAttribute("aria-current","page");else nb[ni].removeAttribute("aria-current")}}
   var ats=m.querySelectorAll("circle[data-to]");if(ats.length)requestAnimationFrame(function(){requestAnimationFrame(function(){for(var ai=0;ai<ats.length;ai++)ats[ai].style.strokeDashoffset=ats[ai].getAttribute("data-to")})});
   if(PUEDE)moverEstante();
@@ -896,7 +927,7 @@ document.addEventListener("toggle",function(e){var t=e.target;if(t&&t.dataset&&t
 document.addEventListener("click",function(e){var b=e.target.closest("[data-act]");if(!b)return;var a=b.dataset.act;
   if(a==="calleR"){cargarCalle();return}
   if(a==="calleX"){if(e.target.closest("a"))return;var kx=b.dataset.k;CALLE.ab=CALLE.ab===kx?null:kx;render();return}
-  if(a==="tab"){var t=b.dataset.t;view=t;if(t==="calle")cargarCalle();CF=b.dataset.f||"";PRALL=false;MAPA=false;POPV=false;render();window.scrollTo(0,0);if(t!=="ruta"&&Date.now()-AVT>5*60*1000)cargarAvance();return}
+  if(a==="tab"){var t=b.dataset.t;view=t;if(t==="calle")cargarCalle();if(t==="stock")cargarInv();CF=b.dataset.f||"";PRALL=false;MAPA=false;POPV=false;render();window.scrollTo(0,0);if(t!=="ruta"&&Date.now()-AVT>5*60*1000)cargarAvance();return}
   if(a==="ficha"){CPREV=view==="cliente"?CPREV:view;CLI=b.dataset.c;view="cliente";render();window.scrollTo(0,0);return}
   if(a==="prall"){PRALL=true;render();return}
   if(a==="tk"){MB.tk=b.dataset.k;var y1=window.scrollY;render();window.scrollTo(0,y1);return}
@@ -927,7 +958,7 @@ document.addEventListener("click",function(e){var b=e.target.closest("[data-act]
 });
 document.addEventListener("input",function(e){if(e.target.id==="fq"){fq=e.target.value;document.getElementById("lst").innerHTML=lstHTML(lista())}});
 
-if(PUEDE){var nv=document.querySelector("nav.tabs .wrap");if(nv)nv.innerHTML=VDR?'<button data-act="tab" data-t="avance" aria-current="page">Mi avance</button><button data-act="tab" data-t="cober">Cobertura</button><button data-act="tab" data-t="bono">Bono $</button><button data-act="tab" data-t="ruta">Rutero</button><button data-act="tab" data-t="calle">Hoy a la calle</button><button data-act="salir">Salir</button>':'<button data-act="equipo" aria-current="page">Rutero</button><button data-act="salir">Salir</button>'}
+if(PUEDE){var nv=document.querySelector("nav.tabs .wrap");if(nv)nv.innerHTML=VDR?'<button data-act="tab" data-t="avance" aria-current="page">Mi avance</button><button data-act="tab" data-t="cober">Cobertura</button><button data-act="tab" data-t="bono">Bono $</button><button data-act="tab" data-t="ruta">Rutero</button><button data-act="tab" data-t="calle">Hoy a la calle</button><button data-act="tab" data-t="stock">Stock</button><button data-act="salir">Salir</button>':'<button data-act="equipo" aria-current="page">Rutero</button><button data-act="salir">Salir</button>'}
 if(VDR){AV=load("fe_av_"+SES.n);abrir(SES.n);view="avance";render();cargarAvance()}else render();
 if(!VDR)api("getConfig").then(function(j){if(!j)return;try{var x=JSON.parse(j);if(x.eq&&x.eq.vend){eq=x.eq;save("fe_eq",eq);if(view==="equipo")render()}}catch(e){}},function(){});
 </script>
