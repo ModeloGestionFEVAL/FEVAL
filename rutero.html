@@ -543,9 +543,9 @@ function vCliente(){var c=DATA?DATA.cli.filter(function(x){return x.c===CLI})[0]
 /* v38: Hoy a la calle — entregas de FEVAL GO de los clientes del vendedor */
 var CALLE={d:load("fe_calle"),err:"",car:false};
 /* v42: Inventario bodega (informe de stock de Disvet) */
-var INV={d:null,car:false,err:"",q:"",f:"",lin:""};
+var INV={d:load("fe_inv"),car:false,err:"",q:"",f:"",lin:""};
 function cargarInv(){INV.car=true;INV.err="";if(view==="stock")render();
-  api("getStockBodega",[]).then(function(d){INV.d=d;INV.car=false;if(view==="stock")render()},function(e){INV.car=false;INV.err=(e&&e.message)||"No se pudo cargar.";if(view==="stock")render()})}
+  api("getStockBodega",[]).then(function(d){INV.d=d;save("fe_inv",d);INV.car=false;if(view==="stock")render()},function(e){INV.car=false;INV.err=(e&&e.message)||"No se pudo cargar.";if(view==="stock")render()})}
 function invN(n){return String(Math.round(n||0)).replace(/\B(?=(\d{3})+(?!\d))/g,".")}
 function invEst(i){return i.u<=0?"sin":(i.f>1&&i.u<i.f)?"bajo":"ok"}
 function invCant(i){return i.f>1?invN(i.cj)+" cj"+(i.fr?" + "+invN(i.fr)+" un":""):invN(i.u)+" un"}
@@ -651,8 +651,8 @@ function vEquipo(){var h=(VOL?estante()+'<h2>Hola, '+esc(String(SES.n).split(" "
   return h}
 
 /* ---------- Ruta de un vendedor ---------- */
-function abrir(v){VEND=v;view="ruta";DATA=load("fe_rut_"+v);ERR="";ORD=null;ORIG=null;fq="";DIA=diaHoy();POP=null;POPV=false;INF=null;render();window.scrollTo(0,0);cargarPOP(v);
-  api("getRutero",[v]).then(function(r){if(VEND!==v)return;DATA=r;if(r.dia!=null&&r.dia<=4&&VEND===v&&!abrir.dfix){abrir.dfix=1;DIA=r.dia}save("fe_rut_"+v,r);ORD=null;if(view!=="equipo"&&quieto())render();vigilar();chequear(null,false)},
+function abrir(v){VEND=v;view="ruta";DATA=load("fe_rut_"+v);mezclarCola();ERR="";ORD=null;ORIG=null;fq="";DIA=diaHoy();POP=null;POPV=false;INF=null;render();window.scrollTo(0,0);cargarPOP(v);
+  api("getRutero",[v]).then(function(r){if(VEND!==v)return;DATA=r;mezclarCola();if(r.dia!=null&&r.dia<=4&&VEND===v&&!abrir.dfix){abrir.dfix=1;DIA=r.dia}save("fe_rut_"+v,r);ORD=null;if(view!=="equipo"&&quieto())render();vigilar();chequear(null,false)},
     function(e){if(VEND!==v)return;ERR=String(e&&e.message||e);if(/desconocida/i.test(ERR))ERR="Falta actualizar el Código en la planilla (versión 16).";if(view!=="equipo")render()})}
 function delDia(d){return DATA?DATA.cli.filter(function(c){return c.d&&c.d[d]}):[]}
 function dist(a,b){var R=6371,x=(b.lo-a.lo)*Math.PI/180*Math.cos((a.la+b.la)/2*Math.PI/180),y=(b.la-a.la)*Math.PI/180;return R*Math.sqrt(x*x+y*y)}
@@ -764,7 +764,7 @@ function cliHTML(c,i){var vi=visto(c.c),fr=String(c.fr||"").toUpperCase();
     (PUEDE?"":'<a class="btn ghost small" href="clientes.html#'+encodeURIComponent(c.c)+'">Ficha</a>')+visBtn(c,vi)+popBtns(c)+"</div></div></div>"}
 function etaHTML(c){var x=ORD&&ORD.m[c.c];if(!x||x.eta==null)return "";
   return '<div class="ds">Llegada estimada <b>~'+sqHora(x.eta)+"</b>"+(x.tarde?' <span class="tag b">Después del cierre ('+sqHora(sqVentana(c)[1])+")</span>":"")+(x.fuera&&!x.tarde?' <span class="tag w">Después de las 18:00</span>':"")+"</div>"}
-function visBtn(c,vi){if(vi){var x=DATA.vis[c.c];return '<span class="btn small done" aria-label="Visitado"><svg class="ck" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg>Visitado '+esc(String(x.h||"").slice(-5))+(x.por&&norm(x.por)!==norm(VEND)?" · "+esc(x.por):"")+"</span>"}
+function visBtn(c,vi){if(vi){var x=DATA.vis[c.c];return '<span class="btn small done" aria-label="Visitado"><svg class="ck" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg>Visitado '+esc(String(x.h||"").slice(-5))+(x.por&&norm(x.por)!==norm(VEND)?" · "+esc(x.por):"")+(x.pend?" · ⏳ enviando":"")+"</span>"}
   if(!PUEDE||!esHoy())return "";
   var ub='<button type="button" class="btn ghost small'+(UBQ[c.c]?" ubq":"")+'" data-act="ubic" data-c="'+esc(c.c)+'">'+(UBE[c.c]?"Guardando ubicación…":UBQ[c.c]?"¿Estás en la puerta? Toca otra vez":(c.la==null||c.src==="dudosa"?"Fijar ubicación aquí":"Actualizar ubicación"))+"</button>";
   if(c.la==null||c.src==="dudosa")return '<span class="ds" style="align-self:center">Sin ubicación confiable: párate en la puerta del cliente y fija la ubicación.</span>'+ub;
@@ -828,20 +828,43 @@ function chequear(cod,manual){if(!PUEDE||view!=="ruta"||!esHoy()||!navigator.geo
     {enableHighAccuracy:true,timeout:15000,maximumAge:manual?0:10000})}
 /* La visita YA NO se marca sola: el GPS solo avisa qué clientes tienes cerca.
    Se valida cuando el vendedor toca "Marcar llegada" en el cliente que está atendiendo y está a R m o menos. */
-function procesar(pos,cod,manual){var R=(DATA&&DATA.radio)||50;
+function procesar(pos,cod,manual){var R=(DATA&&DATA.radio)||50,PM=(DATA&&DATA.precMax)||60;
   var cs=candidatos().map(function(x){return [metros(pos,x),x]}).filter(function(z){return z[0]<=R}).sort(function(a,b){return a[0]-b[0]});
   NEAR={};cs.forEach(function(z){NEAR[z[1].c]=z[0]});
   GPSMSG="GPS activo (±"+Math.round(pos.acc)+" m). Toca \"Marcar llegada\" en el cliente que estás atendiendo: se valida si estás a "+R+" m o menos."+
     (cs.length>1?" Tienes "+cs.length+" clientes cerca, marcados en dorado: marca solo el que atendiste.":cs.length?" Estás cerca de "+cs[0][1].n+".":"");
   if(!cod||!manual){refrescar();return}
   var c=delDia(DIA).filter(function(x){return x.c===cod})[0];
+  delete ENV[cod];
   if(!c){refrescar();return}
-  if(ENV[c.c]&&!manual)return;
-  ENV[c.c]=1;refrescar();
-  api("marcarVisita",[VEND,c.c,pos.la,pos.lo,Math.round(pos.acc)]).then(function(r){delete ENV[c.c];
-    if(r.marcado){delete NEAR[c.c];DATA.vis=DATA.vis||{};DATA.vis[c.c]={h:r.h,por:SES.n,d:r.d};justo(c.c);save("fe_rut_"+VEND,DATA);toast("✓ Llegada registrada: "+c.n+(r.d!=null?" ("+r.d+" m)":""))}
-    else if(manual){toast(r.motivo==="lejos"?"Estás a "+r.d+" m de "+c.n+". Si estás en la puerta, la ubicación guardada está mal: toca \"Actualizar ubicación\".":r.motivo==="precision"?"Señal GPS débil (±"+r.prec+" m). Sal a un lugar abierto y vuelve a intentar.":"Este cliente no tiene ubicación confiable: párate en la puerta y toca \"Fijar ubicación aquí\".")}
-    refrescar()},function(e){delete ENV[c.c];refrescar();if(manual)toast(String(e&&e.message||e))})}
+  /* v49: se valida en el teléfono (misma regla que el servidor) y la llegada queda marcada al tiro.
+     El envío a la planilla va en cola y se reintenta solo: el vendedor no espera al servidor. */
+  if(c.la==null||c.src==="dudosa"){refrescar();toast("Este cliente no tiene ubicación confiable: párate en la puerta y toca \"Fijar ubicación aquí\".");return}
+  var acc=Math.round(pos.acc||999),d=metros(pos,c);
+  if(acc>PM){refrescar();toast("Señal GPS débil (±"+acc+" m). Sal a un lugar abierto y vuelve a intentar.");return}
+  if(d>R){refrescar();toast("Estás a "+d+" m de "+c.n+". Si estás en la puerta, la ubicación guardada está mal: toca \"Actualizar ubicación\".");return}
+  var ah=new Date(),hora=p2(ah.getHours())+":"+p2(ah.getMinutes());
+  delete NEAR[c.c];DATA.vis=DATA.vis||{};DATA.vis[c.c]={h:hora,por:SES.n,d:d,pend:1};justo(c.c);save("fe_rut_"+VEND,DATA);
+  COLAV[VEND+"|"+c.c+"|"+hoy()]={v:VEND,c:c.c,n:c.n,la:pos.la,lo:pos.lo,acc:acc,h:hora,f:hoy()};save("fe_colavis",COLAV);
+  toast("✓ Llegada registrada: "+c.n+" ("+d+" m)");refrescar();enviarCola()}
+/* ---------- v49: cola de visitas (se envían solas, aunque el servidor esté lento o no haya señal) ---------- */
+var COLAV=load("fe_colavis")||{},COLAON=false,COLAT=null;
+function colaN(){return Object.keys(COLAV).length}
+function mezclarCola(){if(!DATA||!VEND)return;Object.keys(COLAV).forEach(function(k){var q=COLAV[k];if(q.v!==VEND||q.f!==hoy())return;DATA.vis=DATA.vis||{};if(!DATA.vis[q.c])DATA.vis[q.c]={h:q.h,por:SES.n,d:null,pend:1}})}
+function enviarCola(){if(COLAON)return;var ks=Object.keys(COLAV);if(!ks.length)return;COLAON=true;var k=ks[0],q=COLAV[k];
+  if(q.f!==hoy()){delete COLAV[k];save("fe_colavis",COLAV);COLAON=false;toast("Se descartó una visita de otro día que no alcanzó a enviarse ("+q.n+").");return enviarCola()}
+  api("marcarVisita",[q.v,q.c,q.la,q.lo,q.acc,q.h,q.f]).then(function(r){delete COLAV[k];save("fe_colavis",COLAV);COLAON=false;
+    var vd=load("fe_rut_"+q.v);
+    if(r&&r.marcado){if(VEND===q.v&&DATA&&DATA.vis&&DATA.vis[q.c]){DATA.vis[q.c].pend=0;DATA.vis[q.c].h=r.h||DATA.vis[q.c].h;save("fe_rut_"+VEND,DATA)}
+      else if(vd&&vd.vis&&vd.vis[q.c]){vd.vis[q.c].pend=0;save("fe_rut_"+q.v,vd)}}
+    else{if(VEND===q.v&&DATA&&DATA.vis){delete DATA.vis[q.c];save("fe_rut_"+VEND,DATA)}else if(vd&&vd.vis){delete vd.vis[q.c];save("fe_rut_"+q.v,vd)}
+      toast("⚠ La planilla no aceptó la llegada a "+q.n+(r&&r.motivo==="lejos"?" (a "+r.d+" m del cliente)":r&&r.motivo==="precision"?" (GPS débil)":r&&r.motivo==="sinubicacion"?" (cliente sin ubicación)":"")+". Vuelve a marcarla en el cliente.")}
+    refrescar();enviarCola()},
+  function(e){COLAON=false;var msg=String(e&&e.message||e);
+    if(/no est[aá] (en la ruta|ruteado)/i.test(msg)){delete COLAV[k];save("fe_colavis",COLAV);if(VEND===q.v&&DATA&&DATA.vis){delete DATA.vis[q.c];save("fe_rut_"+VEND,DATA)}toast("⚠ "+q.n+": "+msg);refrescar();return enviarCola()}
+    clearTimeout(COLAT);COLAT=setTimeout(enviarCola,20000);refrescar()})}
+window.addEventListener("online",function(){enviarCola()});
+setInterval(function(){if(colaN()&&!COLAON)enviarCola()},30000);
 function refrescar(){if(view==="ruta"&&!MAPA&&quieto()){var y=window.scrollY;render();window.scrollTo(0,y)}}
 function vigilar(){var on=PUEDE&&view==="ruta"&&esHoy()&&document.visibilityState==="visible"&&navigator.geolocation;
   if(on&&WATCH===null){WATCH=navigator.geolocation.watchPosition(function(p){if(Date.now()-ULTCHK<15000)return;ULTCHK=Date.now();procesar({la:p.coords.latitude,lo:p.coords.longitude,acc:p.coords.accuracy},null,false)},function(){},{enableHighAccuracy:true,maximumAge:10000})}
