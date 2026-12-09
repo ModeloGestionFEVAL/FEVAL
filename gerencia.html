@@ -130,14 +130,14 @@ nav{border-top:2px solid var(--gold)}.tab[aria-current=page]{background:var(--go
 
 /* v51: avance del reparto */
 .avc{gap:0}.avl{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.5px;text-transform:uppercase}
-.avh{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 10px}.avh div{border-radius:12px;padding:10px 12px;background:var(--bg);display:flex;flex-direction:column}.avh .g{background:var(--good-soft)}
+.avh{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:8px 0 10px}.avh div{border-radius:12px;padding:10px 12px;background:var(--bg);display:flex;flex-direction:column}.avh .g{background:var(--good-soft)}.avh .r{background:var(--bad-soft)}.avh .r b{color:var(--bad)}
 .avh b{font-size:30px;line-height:1.1;margin-top:2px;font-variant-numeric:tabular-nums}.avh .g b{color:var(--good)}.avh small{font-size:12px;color:var(--muted)}
 .avb{display:flex;height:14px;border-radius:99px;overflow:hidden;background:var(--line)}.avb i{display:block;height:100%}
 .avg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font-size:12px;color:var(--muted)}.avg span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;background:var(--c)}
 .hcg em{display:table;margin-left:auto;margin-right:auto;font-style:normal;font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;margin-top:4px}.hcg .p-pe{background:var(--line);color:var(--ink)}
 .avv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 10px}.avv div{border-radius:12px;padding:10px 12px;background:var(--bg);display:flex;flex-direction:column}
 .avv .t{background:#14213a;color:#fff}.avv .t .avl,.avv .t small{color:#c9d2e3}.avv b{font-size:18px;margin-top:2px;font-variant-numeric:tabular-nums}.avv small{font-size:12px;color:var(--muted)}.avv .e b{color:var(--good)}.avv .x b{color:var(--bad)}
-@media(min-width:760px){.avh b{font-size:40px}.avv b{font-size:22px}}
+.avh b{font-size:22px;white-space:nowrap}@media(min-width:760px){.avh b{font-size:34px}.avv b{font-size:22px}}
 </style>
 <style>
 .who{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}.who button{border:1px solid rgba(255,255,255,.4);background:transparent;color:inherit;border-radius:999px;padding:4px 12px;font:600 12px var(--body);cursor:pointer}.who button.on{background:#fff;color:var(--ink)}
@@ -302,7 +302,7 @@ function cntHC(L){var c={n:L.length,ENTREGADO:0,PARCIAL:0,NO_ENTREGADO:0,PENDIEN
 /* v51: avance del reparto en porcentaje y venta entregada / no entregada / por entregar */
 function pc1(a,b){return b?(Math.round(1000*a/b)/10).toString().replace(".",",")+" %":"0 %"}
 function avanceHC(c){var n=c.n,ent=c.ENTREGADO+c.PARCIAL,w=function(a,b){return(b?100*a/b:0).toFixed(2)+"%"};
-  return '<section class="card avc"><div class="avl">Avance del reparto · '+n+' pedidos</div><div class="avh"><div class="g"><span class="avl">Entregado</span><b>'+pc1(ent,n)+'</b><small>'+ent+' de '+n+' pedidos (completos + parciales)</small></div><div><span class="avl">Falta por entregar</span><b>'+pc1(c.PENDIENTE,n)+'</b><small>'+c.PENDIENTE+' de '+n+' pedidos en el camión</small></div></div>'+
+  return '<section class="card avc"><div class="avl">Avance del reparto · '+n+' pedidos</div><div class="avh"><div class="g"><span class="avl">Entregado</span><b>'+pc1(ent,n)+'</b><small>'+ent+' de '+n+' pedidos (completos + parciales)</small></div><div class="r"><span class="avl">Rechazado</span><b>'+pc1(c.NO_ENTREGADO,n)+'</b><small>'+c.NO_ENTREGADO+' de '+n+' no entregados</small></div><div><span class="avl">Falta por entregar</span><b>'+pc1(c.PENDIENTE,n)+'</b><small>'+c.PENDIENTE+' de '+n+' pedidos en el camión</small></div></div>'+
   '<div class="avb"><i style="width:'+w(c.ENTREGADO,n)+';background:var(--good)"></i><i style="width:'+w(c.PARCIAL,n)+';background:#D99A2B"></i><i style="width:'+w(c.NO_ENTREGADO,n)+';background:var(--bad)"></i></div>'+
   '<div class="avg"><span style="--c:var(--good)">Entregados '+pc1(c.ENTREGADO,n)+'</span><span style="--c:#D99A2B">Parciales '+pc1(c.PARCIAL,n)+'</span><span style="--c:var(--bad)">Rechazados '+pc1(c.NO_ENTREGADO,n)+'</span><span style="--c:#c9cfda">Por entregar '+pc1(c.PENDIENTE,n)+'</span></div></section>'+
   '<div class="hcg"><div class="ok"><b>'+c.ENTREGADO+'</b><span>Entregados</span><em class="p-ok">'+pc1(c.ENTREGADO,n)+'</em></div><div class="pa"><b>'+c.PARCIAL+'</b><span>Parciales</span><em class="p-mid">'+pc1(c.PARCIAL,n)+'</em></div><div class="no"><b>'+c.NO_ENTREGADO+'</b><span>Rechazados</span><em class="p-bad">'+pc1(c.NO_ENTREGADO,n)+'</em></div><div><b>'+c.PENDIENTE+'</b><span>Por entregar</span><em class="p-pe">'+pc1(c.PENDIENTE,n)+'</em></div></div>'+
