@@ -297,6 +297,9 @@ nav.tabs [data-t="calle"]{white-space:normal;line-height:1.15}
 .fts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.fts div{position:relative}.fts img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
 .fts button{position:absolute;top:4px;right:4px;border:0;border-radius:50%;width:26px;height:26px;background:rgba(0,0,0,.65);color:#fff;font-weight:700;cursor:pointer}
 .errb{background:var(--bad-soft);color:var(--bad);border-radius:10px;padding:10px;font-size:14px;font-weight:600}.okb{background:var(--good-soft);color:var(--good);border-radius:10px;padding:12px;font-size:15px}
+
+/* v52: cliente bloqueado en Disvet */
+.blq{background:var(--bad-soft);color:var(--bad);border:1px solid #e9b3ae;border-radius:10px;padding:6px 10px;margin:6px 0 2px;font-size:13px;font-weight:600;line-height:1.35}
 </style>
 </head>
 <body>
@@ -519,6 +522,7 @@ function vCliente(){var c=DATA?DATA.cli.filter(function(x){return x.c===CLI})[0]
   var x=avCli(c),A=AV||{foco:[],hayVentas:false},hi=hoyIdx(),seq=-1;
   if(hi>=0&&c.d[hi]){var L=(seqFija(delDia(hi),SEQ.INI,hi)||secuenciar(delDia(hi),null,SEQ.INI)).r;L.forEach(function(o,i){if(o.c.c===c.c)seq=i+1})}
   var dd=c.d.map(function(r,i){return r?DC[i]:""}).filter(Boolean);
+  if(c.bl)h+='<section class="card blq" style="margin-bottom:10px"><b>🔒 Cliente bloqueado en Disvet</b><br>'+esc(c.bl)+'<br><span style="font-weight:400">No se le puede vender hasta que se desbloquee. Revisa con tu supervisor si el motivo es correcto.</span></section>';
   h+='<section class="card avc"><h2 style="margin:0">'+esc(c.n)+'</h2><span class="sub">Cód. '+esc(c.c)+(c.dir?" · "+esc(c.dir):"")+(c.com?", "+esc(c.com):"")+'</span><div class="avchips2">'+
     (dd.length?chip("Visita "+esc(dd.join(" ")),"b"):"")+(seq>0?chip("#"+seq+" en tu ruta de hoy","b"):"")+(c.hor?chip("Pedidos "+esc(c.hor),"b"):"")+'</div><div class="act"><a class="btn small" target="_blank" rel="noopener" href="'+esc(irURL(c))+'">Cómo llegar</a>'+(DATA&&DATA.ped?'<a class="btn gold small" href="pedidos.html?cod='+encodeURIComponent(c.c)+'">Pedido</a>':"")+
     (c.tel&&c.tel.replace(/\D/g,"").length>=8?'<a class="btn ghost small" href="tel:'+esc(c.tel.replace(/[^\d+]/g,""))+'">Llamar</a>':"")+'</div></section>';
@@ -738,7 +742,8 @@ function irURL(c){
 function pedBanner(){return DATA&&DATA.ped?'<section class="card" style="border:2px solid var(--gold);background:var(--gold-soft)"><h3>Catálogo y Pedidos activo</h3><p class="sub" style="margin:4px 0 10px">Mientras se normaliza el sistema de pedidos, toma el pedido aquí: toca <b>Pedido</b> en cada cliente, arma el pedido con fotos y envíalo por WhatsApp a la oficina. Queda guardado en la planilla.</p><a class="btn gold small" href="pedidos.html">Abrir catálogo</a></section>':""}
 function vRuta(){var h=pedBanner()+(VDR?estante()+'<h2>Tu ruta</h2><p class="sub"> Al llegar a cada cliente abre la app: toca <b>Marcar llegada</b> en ese cliente; si estás a '+((DATA&&DATA.radio)||50)+' m o menos, queda en verde. El orden de tu ruta no cambia durante el día.</p>':'<button type="button" class="back" data-act="equipo">‹ Vendedores</button><h2>'+esc(VEND)+"</h2>");
   if(!DATA)return h+'<div class="card">'+(ERR?"<p>"+esc(ERR)+'</p><div><button type="button" class="btn small" data-act="vend" data-v="'+esc(VEND)+'">Reintentar</button></div>':'<p class="empty" style="margin:0 0 6px">Cargando la ruta…</p>'+esqueleto(5)+'')+"</div>";
-  h+='<p class="sub">'+DATA.cli.length+" clientes activos en la maestra"+(ERR?" · sin conexión, mostrando la última copia":"")+"</p>";
+  var nbl=DATA.cli.filter(function(c){return c.bl}).length;
+  h+='<p class="sub">'+DATA.cli.length+" clientes en la maestra"+(nbl?' · <b style="color:var(--bad)">🔒 '+nbl+" bloqueado"+(nbl>1?"s":"")+"</b>":"")+(ERR?" · sin conexión, mostrando la última copia":"")+"</p>";
   h+='<div class="days">'+DC.map(function(d,i){return '<button type="button" data-act="dia" data-d="'+i+'" aria-pressed="'+(i===DIA)+'">'+d+"<small>"+delDia(i).length+"</small></button>"}).join("")+"</div>";
   var L=lista(),n=L.length,v=L.filter(function(c){return visto(c.c)}).length;
   if(!n)return h+'<div class="card"><p class="empty">'+esc(VEND)+" no tiene clientes con visita el "+DIAS[DIA].toLowerCase()+" en la maestra.</p></div>";
@@ -767,6 +772,7 @@ function cliHTML(c,i){var vi=visto(c.c),fr=String(c.fr||"").toUpperCase();
   return '<div class="cl'+(vi?" vis":"")+(vi&&JUST[c.c]?" just":"")+(cer?" cerca":"")+'"><div class="nb">'+(i+1)+'</div><div><div class="nm">'+esc(c.n)+(c.fa&&c.fa.length>2&&norm(c.fa)!==norm(c.n)?' <span class="ds">· '+esc(c.fa)+"</span>":"")+"</div>"+
     '<div class="ds">'+esc(c.dir)+(c.com?", "+esc(c.com):"")+" · "+esc(c.c)+"</div>"+
     (c.hor||c.ref?'<div class="ds">'+(c.hor?"Pedidos "+esc(c.hor):"")+(c.hor&&c.ref?" · ":"")+(c.ref?esc(c.ref):"")+"</div>":"")+
+    (c.bl?'<div class="blq">🔒 Bloqueado en Disvet: '+esc(c.bl)+'</div>':"")+
     etaHTML(c)+
     (cer?'<div><span class="tag cer">A '+NEAR[c.c]+' m de ti</span></div>':"")+(t?"<div>"+t+"</div>":"")+
     (VDR&&AV&&AV.hayVentas&&AV.foco&&AV.foco.length?bitsHTML(focoBits(c)):"")+(VDR&&AV&&AV.hayVentas&&!compro(c)?'<div><span class="tag w">Sin compra en el mes</span></div>':"")+
