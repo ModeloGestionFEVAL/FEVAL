@@ -127,6 +127,17 @@ nav{border-top:2px solid var(--gold)}.tab[aria-current=page]{background:var(--go
 .vt{display:flex;flex-direction:column;gap:10px;margin-bottom:6px}.vr{display:flex;flex-direction:column;gap:4px}.vr .bar{margin:2px 0;height:8px}.vr .bar i{height:8px}.vh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px}.vh small{color:var(--muted);font-weight:600;font-size:12px}.vr.tot{border:2px solid var(--line);border-radius:12px;padding:10px}.vr.tot .vh{font-size:15px;flex-wrap:wrap}.vr.tot .vh>b{white-space:nowrap}
 .dcat{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}.dcat div{background:var(--bg);border-radius:10px;padding:6px;text-align:center;display:flex;flex-direction:column;gap:2px}.dcat span{font-size:11px;color:var(--muted);font-weight:700}
 .dtab{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}.dtab th{text-align:right;font-size:11px;color:var(--muted);padding:4px 4px;border-bottom:1.5px solid var(--line)}.dtab th:first-child,.dtab td:first-child{text-align:left}.dtab td{text-align:right;padding:5px 4px;border-bottom:1px solid var(--line)}
+
+/* v51: avance del reparto */
+.avc{gap:0}.avl{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.5px;text-transform:uppercase}
+.avh{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 10px}.avh div{border-radius:12px;padding:10px 12px;background:var(--bg);display:flex;flex-direction:column}.avh .g{background:var(--good-soft)}
+.avh b{font-size:30px;line-height:1.1;margin-top:2px;font-variant-numeric:tabular-nums}.avh .g b{color:var(--good)}.avh small{font-size:12px;color:var(--muted)}
+.avb{display:flex;height:14px;border-radius:99px;overflow:hidden;background:var(--line)}.avb i{display:block;height:100%}
+.avg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font-size:12px;color:var(--muted)}.avg span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;background:var(--c)}
+.hcg em{display:table;margin-left:auto;margin-right:auto;font-style:normal;font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;margin-top:4px}.hcg .p-pe{background:var(--line);color:var(--ink)}
+.avv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 10px}.avv div{border-radius:12px;padding:10px 12px;background:var(--bg);display:flex;flex-direction:column}
+.avv .t{background:#14213a;color:#fff}.avv .t .avl,.avv .t small{color:#c9d2e3}.avv b{font-size:18px;margin-top:2px;font-variant-numeric:tabular-nums}.avv small{font-size:12px;color:var(--muted)}.avv .e b{color:var(--good)}.avv .x b{color:var(--bad)}
+@media(min-width:760px){.avh b{font-size:40px}.avv b{font-size:22px}}
 </style>
 <style>
 .who{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}.who button{border:1px solid rgba(255,255,255,.4);background:transparent;color:inherit;border-radius:999px;padding:4px 12px;font:600 12px var(--body);cursor:pointer}.who button.on{background:#fff;color:var(--ink)}
@@ -287,7 +298,16 @@ function hoyL(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+
 function cargarCalle(){CALLE.car=true;CALLE.err="";if(VIEW==="calle")render();
   api("getHoyCalle",[]).then(function(d){CALLE.d=d;CALLE.car=false;try{localStorage.setItem("fe_calleG",JSON.stringify(d))}catch(e){}if(VIEW==="calle")render()},
     function(e){CALLE.car=false;CALLE.err=(e&&e.message)||"No se pudo cargar.";if(VIEW==="calle")render()})}
-function cntHC(L){var c={n:L.length,ENTREGADO:0,PARCIAL:0,NO_ENTREGADO:0,PENDIENTE:0,m:0,ne:0};L.forEach(function(x){c[x.est]=(c[x.est]||0)+1;c.m+=x.monto;c.ne+=x.est==="NO_ENTREGADO"?x.monto:(x.est==="PARCIAL"?x.noEnt:0)});return c}
+function cntHC(L){var c={n:L.length,ENTREGADO:0,PARCIAL:0,NO_ENTREGADO:0,PENDIENTE:0,m:0,ne:0,ve:0,vp:0};L.forEach(function(x){c[x.est]=(c[x.est]||0)+1;c.m+=x.monto;var n=x.est==="NO_ENTREGADO"?x.monto:(x.est==="PARCIAL"?Math.min(x.monto,x.noEnt||0):0);c.ne+=n;if(x.est==="PENDIENTE")c.vp+=x.monto;else c.ve+=x.monto-n});return c}
+/* v51: avance del reparto en porcentaje y venta entregada / no entregada / por entregar */
+function pc1(a,b){return b?(Math.round(1000*a/b)/10).toString().replace(".",",")+" %":"0 %"}
+function avanceHC(c){var n=c.n,ent=c.ENTREGADO+c.PARCIAL,w=function(a,b){return(b?100*a/b:0).toFixed(2)+"%"};
+  return '<section class="card avc"><div class="avl">Avance del reparto · '+n+' pedidos</div><div class="avh"><div class="g"><span class="avl">Entregado</span><b>'+pc1(ent,n)+'</b><small>'+ent+' de '+n+' pedidos (completos + parciales)</small></div><div><span class="avl">Falta por entregar</span><b>'+pc1(c.PENDIENTE,n)+'</b><small>'+c.PENDIENTE+' de '+n+' pedidos en el camión</small></div></div>'+
+  '<div class="avb"><i style="width:'+w(c.ENTREGADO,n)+';background:var(--good)"></i><i style="width:'+w(c.PARCIAL,n)+';background:#D99A2B"></i><i style="width:'+w(c.NO_ENTREGADO,n)+';background:var(--bad)"></i></div>'+
+  '<div class="avg"><span style="--c:var(--good)">Entregados '+pc1(c.ENTREGADO,n)+'</span><span style="--c:#D99A2B">Parciales '+pc1(c.PARCIAL,n)+'</span><span style="--c:var(--bad)">Rechazados '+pc1(c.NO_ENTREGADO,n)+'</span><span style="--c:#c9cfda">Por entregar '+pc1(c.PENDIENTE,n)+'</span></div></section>'+
+  '<div class="hcg"><div class="ok"><b>'+c.ENTREGADO+'</b><span>Entregados</span><em class="p-ok">'+pc1(c.ENTREGADO,n)+'</em></div><div class="pa"><b>'+c.PARCIAL+'</b><span>Parciales</span><em class="p-mid">'+pc1(c.PARCIAL,n)+'</em></div><div class="no"><b>'+c.NO_ENTREGADO+'</b><span>Rechazados</span><em class="p-bad">'+pc1(c.NO_ENTREGADO,n)+'</em></div><div><b>'+c.PENDIENTE+'</b><span>Por entregar</span><em class="p-pe">'+pc1(c.PENDIENTE,n)+'</em></div></div>'+
+  '<section class="card avc"><div class="avl">Venta en la calle</div><div class="avv"><div class="t"><span class="avl">Pedidos en la calle</span><b>'+$(c.m)+'</b><small>'+n+' pedidos · 100 %</small></div><div class="e"><span class="avl">Venta entregada</span><b>'+$(c.ve)+'</b><small>'+pc1(c.ve,c.m)+' de la venta</small></div><div class="x"><span class="avl">Venta no entregada</span><b>'+$(c.ne)+'</b><small>'+pc1(c.ne,c.m)+' · rechazos + parciales</small></div><div><span class="avl">Venta por entregar</span><b>'+$(c.vp)+'</b><small>'+pc1(c.vp,c.m)+' · aún en ruta</small></div></div>'+
+  '<div class="avb" style="height:10px"><i style="width:'+w(c.ve,c.m)+';background:var(--good)"></i><i style="width:'+w(c.ne,c.m)+';background:var(--bad)"></i></div></section>'}
 var HCM="vend",HCO={};
 var ECAM={ENTREGADO:["ok","Entregado"],PARCIAL:["pa","Parcial"],NO_ENTREGADO:["no","Rechazado"],PENDIENTE:["pe","Por entregar"]};
 function vCamiones(P){var C={};P.forEach(function(x){(C[x.veh]||(C[x.veh]=[])).push(x)});
@@ -366,8 +386,7 @@ function vCalleG(){var d=CALLE.d,h='<h2 style="margin:14px 0 2px">Hoy a la calle
   var P=HCS==="Todos"?d.p:d.p.filter(function(x){return x.sup===HCS}),c=cntHC(P);
   h+='<p class="sub">Despachos de FEVAL GO de hoy. Actualizado '+esc(d.act)+(CALLE.car?" · actualizando…":"")+'</p>'+(CALLE.err?'<p class="sub" style="color:#C8372D">'+esc(CALLE.err)+"</p>":"");
   h+='<div class="chips2">'+sups.map(function(s){return '<button type="button" data-hcs="'+esc(s)+'" class="'+(s===HCS?"on":"")+'">'+esc(s)+"</button>"}).join("")+'<button type="button" data-act="calleR">↻</button></div>';
-  h+='<div class="hcg"><div class="ok"><b>'+c.ENTREGADO+'</b><span>Entregados</span></div><div class="pa"><b>'+c.PARCIAL+'</b><span>Parciales</span></div><div class="no"><b>'+c.NO_ENTREGADO+'</b><span>Rechazados</span></div><div><b>'+c.PENDIENTE+'</b><span>Por entregar</span></div></div>';
-  h+='<section class="card"><div class="var"><div><span>PEDIDOS EN LA CALLE</span><b>'+c.n+" · "+$(c.m)+'</b></div><div><span>NO ENTREGADO (rechazos + parciales)</span><b>'+$(c.ne)+"</b></div></div></section>";
+  h+=avanceHC(c);
   if(!P.length)return h+'<section class="card"><p class="sub" style="margin:0">Sin despachos para este filtro.</p></section>';
   h+='<div class="chips2"><button type="button" data-hcm="vend" class="'+(HCM==="vend"?"on":"")+'">Por vendedor</button><button type="button" data-hcm="cam" class="'+(HCM==="cam"?"on":"")+'">Por camión</button></div>';
   if(HCM==="cam")return h+vCamiones(P);
