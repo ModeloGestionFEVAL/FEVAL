@@ -286,6 +286,17 @@ nav.tabs{border-top:2px solid var(--gold)}nav.tabs button[aria-current="page"]{b
 .hci.tap{cursor:pointer}.hci .tx .rp{display:block;color:var(--muted);font-size:12px;margin-top:3px}.hcx{margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}.hcx b{font-size:14px}.hcx .bt{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.hcx .bt a{flex:1;min-width:130px}
 .hci .mt{flex:none;text-align:right;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}.hci .mt small{display:block;font-weight:600;color:var(--muted);font-size:11px}
 nav.tabs [data-t="calle"]{white-space:normal;line-height:1.15}
+
+/* v50: cliente nuevo / cambio de razón social */
+.sf{display:flex;flex-direction:column;gap:4px}.sf>span{font-size:13px;font-weight:700;color:var(--ink)}.sf>span i{font-style:normal;color:var(--bad)}.sf small{font-size:12px;color:var(--muted)}
+.sf input,.sf select,.sf textarea{font:400 16px var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%;box-sizing:border-box}
+.sf textarea{min-height:90px;resize:vertical}.sf input.mal{border-color:var(--bad);background:var(--bad-soft)}
+.seg{display:flex;gap:6px}.seg button,.dias button{flex:1;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:11px 4px;font:600 14px var(--body);cursor:pointer}
+.seg button.on,.dias button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.dias{display:flex;gap:4px}.geo{border-radius:10px;padding:10px;font-size:14px;background:var(--bg)}.geo.ok{background:var(--good-soft);color:var(--good)}.geo.w{background:var(--warn-soft);color:var(--warn)}
+.fts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.fts div{position:relative}.fts img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.fts button{position:absolute;top:4px;right:4px;border:0;border-radius:50%;width:26px;height:26px;background:rgba(0,0,0,.65);color:#fff;font-weight:700;cursor:pointer}
+.errb{background:var(--bad-soft);color:var(--bad);border-radius:10px;padding:10px;font-size:14px;font-weight:600}.okb{background:var(--good-soft);color:var(--good);border-radius:10px;padding:12px;font-size:15px}
 </style>
 </head>
 <body>
@@ -630,8 +641,8 @@ function vCalle(){var d=CALLE.d,h='<h2 style="margin:14px 0 2px">Hoy a la calle<
   return h}
 function render(){var m=document.getElementById("main");
   if(MAP&&!(view==="ruta"&&MAPA))quitarMapa();
-  m.innerHTML=view==="ruta"?vRuta():view==="avance"?vAvance():view==="cober"?vCober():view==="bono"?vBono():view==="concretar"?vConcretar():view==="falta"?vFalta():view==="cliente"?vCliente():view==="calle"?vCalle():view==="stock"?vStock():vEquipo();
-  if(VDR){var hs=document.getElementById("hsub");if(hs)hs.textContent=view==="avance"||view==="concretar"?"Mi avance":view==="cober"||view==="falta"?"Cobertura":view==="bono"?"Bono variable":view==="cliente"?"Ficha del cliente":view==="calle"?"Hoy a la calle":view==="stock"?"Stock bodega":"Rutero";}
+  m.innerHTML=view==="ruta"?vRuta():view==="avance"?vAvance():view==="cober"?vCober():view==="bono"?vBono():view==="concretar"?vConcretar():view==="falta"?vFalta():view==="cliente"?vCliente():view==="calle"?vCalle():view==="stock"?vStock():view==="sol"?vSol():vEquipo();
+  if(VDR){var hs=document.getElementById("hsub");if(hs)hs.textContent=view==="avance"||view==="concretar"?"Mi avance":view==="cober"||view==="falta"?"Cobertura":view==="bono"?"Bono variable":view==="cliente"?"Ficha del cliente":view==="calle"?"Hoy a la calle":view==="stock"?"Stock bodega":view==="sol"?"Cliente nuevo / razón social":"Rutero";}
   if(VDR){var nb=document.querySelectorAll("nav.tabs [data-t]");for(var ni=0;ni<nb.length;ni++){var vv=view==="concretar"?"avance":view==="falta"?"cober":view;var on=nb[ni].dataset.t===vv||(view==="cliente"&&nb[ni].dataset.t===(CPREV==="concretar"?"avance":CPREV==="falta"?"cober":CPREV));if(on)nb[ni].setAttribute("aria-current","page");else nb[ni].removeAttribute("aria-current")}}
   var ats=m.querySelectorAll("circle[data-to]");if(ats.length)requestAnimationFrame(function(){requestAnimationFrame(function(){for(var ai=0;ai<ats.length;ai++)ats[ai].style.strokeDashoffset=ats[ai].getAttribute("data-to")})});
   if(PUEDE)moverEstante();
@@ -981,7 +992,58 @@ document.addEventListener("click",function(e){var b=e.target.closest("[data-act]
 });
 document.addEventListener("input",function(e){if(e.target.id==="fq"){fq=e.target.value;document.getElementById("lst").innerHTML=lstHTML(lista())}});
 
-if(PUEDE){var nv=document.querySelector("nav.tabs .wrap");if(nv)nv.innerHTML=VDR?'<button data-act="tab" data-t="avance" aria-current="page">Mi avance</button><button data-act="tab" data-t="cober">Cobertura</button><button data-act="tab" data-t="bono">Bono $</button><button data-act="tab" data-t="ruta">Rutero</button><button data-act="tab" data-t="calle">Hoy a la calle</button><button data-act="tab" data-t="stock">Stock</button><button data-act="salir">Salir</button>':'<button data-act="equipo" aria-current="page">Rutero</button><button data-act="salir">Salir</button>'}
+
+/* ---------- v50: Cliente nuevo / cambio de razón social ---------- */
+var SOLK="fe_sol_"+(SES?SES.n:""),SOLD=load(SOLK),SOLB=false,SOLERR="",SOLOK=null,SOLMAL={};
+var NEGOCIOS=["Almacén","Minimarket","Botillería","Kiosco","Panadería","Bazar / Librería","Carnicería","Verdulería","Supermercado","Mayorista","Otro"],DSEM=["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
+function solNueva(){return{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),tipo:"nuevo",dias:[],fotos:[]}}
+if(!SOLD||!SOLD.id)SOLD=solNueva();
+function solSave(){try{localStorage.setItem(SOLK,JSON.stringify(SOLD))}catch(e){var f=SOLD.fotos;SOLD.fotos=[];save(SOLK,SOLD);SOLD.fotos=f}}
+function rutOk(r){var t=String(r||"").replace(/[^0-9kK]/g,"").toUpperCase();if(t.length<2)return false;var cu=t.slice(0,-1),dv=t.slice(-1),s=0,m=2;for(var i=cu.length-1;i>=0;i--){s+=+cu[i]*m;m=m===7?2:m+1}var e=11-s%11;return dv===(e===11?"0":e===10?"K":String(e))}
+function sfI(k,lab,req,ph,extra){var v=SOLD[k]==null?"":SOLD[k];return '<label class="sf"><span>'+lab+(req?' <i>*</i>':"")+'</span><input data-sf="'+k+'" value="'+esc(v)+'"'+(SOLMAL[k]?' class="mal"':"")+(ph?' placeholder="'+esc(ph)+'"':"")+(extra||"")+"></label>"}
+function vSol(){var d=SOLD,c=d.tipo==="cambio",h='<h2 style="margin:14px 0 2px">Cliente nuevo / cambio de razón social</h2><p class="sub">Llénalo en el local. Al enviarlo le llega a tu supervisor con las fotos y la ubicación.</p>';
+  if(SOLOK)return h+'<section class="card"><div class="okb">✅ <b>Solicitud enviada</b> a '+esc(SOLOK.sup)+'.<br>N° '+esc(SOLOK.id)+(SOLOK.aviso?'<br><b>'+esc(SOLOK.aviso)+"</b>":"")+'</div><button type="button" class="btn" data-act="solNueva">Hacer otra solicitud</button></section>';
+  h+='<section class="card"><div class="sf"><span>Tipo de solicitud <i>*</i></span><div class="seg"><button type="button" data-act="solTipo" data-v="nuevo" class="'+(c?"":"on")+'">Cliente nuevo</button><button type="button" data-act="solTipo" data-v="cambio" class="'+(c?"on":"")+'">Cambio de razón social</button></div></div>'+
+    (c?sfI("rutAnt","RUT cliente actual",1,"12.345.678-9",' inputmode="text" autocomplete="off"'):"")+
+    sfI("terr","Territorio vendedor",0,"Si lo dejas vacío se completa solo")+sfI("rs",c?"Razón social nueva":"Razón social",1)+sfI("rut",c?"RUT nuevo":"RUT",1,"12.345.678-9",' autocomplete="off"')+
+    sfI("dir","Dirección",1)+sfI("com","Comuna",1)+"</section>";
+  var g=d.geo,gc=g?(g.p<=50?"ok":"w"):"";
+  h+='<section class="card"><div class="sf"><span>Geolocalización <i>*</i></span><small>Tómala parado EN el local, no desde el auto ni desde la esquina.</small></div>'+
+    (g?'<div class="geo '+gc+'">📍 '+g.la.toFixed(6)+", "+g.lo.toFixed(6)+" · precisión ±"+g.p+" m"+(g.p>50?"<br>Señal débil: acércate a la puerta o sal a un lugar abierto y vuelve a tomarla.":"")+' · <a href="https://maps.google.com/?q='+g.la+","+g.lo+'" target="_blank" rel="noopener">ver mapa</a></div>':"")+
+    '<button type="button" class="btn'+(g?" ghost":"")+'" data-act="solGeo"'+(SOLB==="geo"?" disabled":"")+">"+(SOLB==="geo"?"Buscando ubicación…":g?"Volver a tomar la ubicación":"📍 Tomar ubicación en el local")+"</button></section>";
+  h+='<section class="card"><div class="sf"><span>Día de visita <i>*</i></span><div class="dias">'+DSEM.map(function(x){return '<button type="button" data-act="solDia" data-v="'+x+'" class="'+(d.dias.indexOf(x)>=0?"on":"")+'">'+x.slice(0,2)+"</button>"}).join("")+"</div></div>"+
+    '<label class="sf"><span>Tipo de negocio <i>*</i></span><select data-sf="neg"><option value="">Elige…</option>'+NEGOCIOS.map(function(x){return "<option"+(d.neg===x?" selected":"")+">"+x+"</option>"}).join("")+"</select></label>"+
+    sfI("tel","Teléfono",1,"9 1234 5678",' type="tel" inputmode="tel"')+sfI("hAt","Horario de atención",1,"Ej: lunes a sábado 9:00 a 21:00")+sfI("hDe","Horario de despacho",1,"Ej: 10:00 a 13:00")+"</section>";
+  h+='<section class="card"><label class="sf"><span>Pedido</span><textarea data-sf="ped" placeholder="Productos y cantidades">'+esc(d.ped||"")+"</textarea></label>"+sfI("total","Total",0,"$",' inputmode="numeric"')+"</section>";
+  h+='<section class="card"><div class="sf"><span>Fotos</span><small>Boleta, carnet, patente, fachada o lo que haga falta. Hasta 5.</small></div>'+
+    (d.fotos.length?'<div class="fts">'+d.fotos.map(function(f,i){return '<div><img src="'+f.u+'" alt="foto '+(i+1)+'"><button type="button" data-act="solFotoX" data-i="'+i+'" aria-label="Quitar foto">×</button></div>'}).join("")+"</div>":"")+
+    (d.fotos.length<5?'<div class="row" style="display:flex;gap:8px"><label class="btn ghost" style="flex:1" for="solcam">📷 Sacar foto</label><label class="btn ghost" style="flex:1" for="solgal">🖼️ Galería</label></div><input type="file" id="solcam" data-solf="1" accept="image/*" capture="environment" class="vh"><input type="file" id="solgal" data-solf="1" accept="image/*" multiple class="vh">':"")+"</section>";
+  h+=(SOLERR?'<div class="errb" style="margin-top:12px">'+esc(SOLERR)+"</div>":"")+'<button type="button" class="btn" style="width:100%;margin:12px 0 90px;padding:15px" data-act="solEnviar"'+(SOLB==="env"?" disabled":"")+">"+(SOLB==="env"?"Enviando…":"Enviar solicitud")+"</button>";
+  return h}
+function solFaltan(){var d=SOLD,f=[],q=function(k,n){if(!String(d[k]||"").trim()){f.push(n);SOLMAL[k]=1}};SOLMAL={};
+  if(d.tipo==="cambio"){q("rutAnt","RUT cliente actual");if(d.rutAnt&&!rutOk(d.rutAnt)){SOLMAL.rutAnt=1;f.push("RUT cliente actual inválido")}}
+  q("rs","Razón social");q("rut","RUT");if(d.rut&&!rutOk(d.rut)){SOLMAL.rut=1;f.push("RUT inválido (revisa el dígito verificador)")}
+  q("dir","Dirección");q("com","Comuna");if(!d.geo)f.push("Geolocalización");if(!d.dias.length)f.push("Día de visita");q("neg","Tipo de negocio");q("tel","Teléfono");q("hAt","Horario de atención");q("hDe","Horario de despacho");return f}
+function solEnviar(){var f=solFaltan();if(f.length){SOLERR="Falta: "+f.join(", ")+".";render();return}
+  var d=SOLD,o={id:d.id,tipo:d.tipo,rutAnt:d.rutAnt||"",terr:d.terr||"",rs:d.rs,rut:d.rut,dir:d.dir,com:d.com,lat:d.geo.la,lng:d.geo.lo,prec:d.geo.p,dias:d.dias.join(", "),neg:d.neg,tel:d.tel,hAt:d.hAt,hDe:d.hDe,ped:d.ped||"",total:d.total||"",fotos:d.fotos};
+  SOLB="env";SOLERR="";render();
+  api("solicitarCliente",[o]).then(function(r){SOLB=false;SOLOK=r||{id:d.id,sup:"tu supervisor"};SOLD=solNueva();try{localStorage.removeItem(SOLK)}catch(e){}render();window.scrollTo(0,0)},
+    function(e){SOLB=false;SOLERR=String(e&&e.message||e)+" · Tus datos quedaron guardados en el teléfono: puedes volver a enviar.";render()})}
+document.addEventListener("input",function(e){var k=e.target.dataset&&e.target.dataset.sf;if(!k)return;SOLD[k]=e.target.value;if(SOLMAL[k]){delete SOLMAL[k];e.target.classList.remove("mal")}solSave()});
+document.addEventListener("change",function(e){var k=e.target.dataset&&e.target.dataset.sf;if(k){SOLD[k]=e.target.value;solSave();return}
+  if(!(e.target.dataset&&e.target.dataset.solf)||!e.target.files)return;var fs=[].slice.call(e.target.files,0,5-SOLD.fotos.length);
+  fs.forEach(function(file){comprimir(file,function(u){if(!u){toast("No se pudo leer la foto.");return}if(SOLD.fotos.length>=5)return;SOLD.fotos.push({u:u,n:"foto "+(SOLD.fotos.length+1)});solSave();render()})});e.target.value=""});
+document.addEventListener("click",function(e){var b=e.target.closest("[data-act]");if(!b)return;var a=b.dataset.act;if(a.indexOf("sol")!==0)return;
+  if(a==="solTipo"){SOLD.tipo=b.dataset.v;solSave();render();return}
+  if(a==="solDia"){var x=b.dataset.v,i=SOLD.dias.indexOf(x);if(i>=0)SOLD.dias.splice(i,1);else SOLD.dias.push(x);SOLD.dias.sort(function(p,q){return DSEM.indexOf(p)-DSEM.indexOf(q)});solSave();render();return}
+  if(a==="solFotoX"){SOLD.fotos.splice(+b.dataset.i,1);solSave();render();return}
+  if(a==="solNueva"){SOLOK=null;SOLERR="";SOLD=solNueva();render();window.scrollTo(0,0);return}
+  if(a==="solEnviar"){solEnviar();return}
+  if(a==="solGeo"){if(!navigator.geolocation){toast("Este teléfono no entrega ubicación.");return}SOLB="geo";render();
+    navigator.geolocation.getCurrentPosition(function(p){SOLB=false;SOLD.geo={la:p.coords.latitude,lo:p.coords.longitude,p:Math.round(p.coords.accuracy)};solSave();render()},
+      function(){SOLB=false;render();toast("No se pudo leer tu ubicación. Activa el GPS y el permiso de ubicación.")},{enableHighAccuracy:true,timeout:20000,maximumAge:0});return}});
+if(PUEDE){var nv=document.querySelector("nav.tabs .wrap");if(nv)nv.innerHTML=VDR?'<button data-act="tab" data-t="avance" aria-current="page">Mi avance</button><button data-act="tab" data-t="cober">Cobertura</button><button data-act="tab" data-t="bono">Bono $</button><button data-act="tab" data-t="ruta">Rutero</button><button data-act="tab" data-t="calle">Hoy a la calle</button><button data-act="tab" data-t="stock">Stock</button><button data-act="tab" data-t="sol">Cliente +</button>':'<button data-act="equipo" aria-current="page">Rutero</button><button data-act="salir">Salir</button>'}
+if(VDR){var hw=document.querySelector("header.top .wrap");if(hw)hw.insertAdjacentHTML("beforeend",'<button type="button" data-act="salir" class="btn ghost small" style="flex:none">Salir</button>')}
 if(VDR){AV=load("fe_av_"+SES.n);abrir(SES.n);view="avance";render();cargarAvance()}else render();
 if(!VDR)api("getConfig").then(function(j){if(!j)return;try{var x=JSON.parse(j);if(x.eq&&x.eq.vend){eq=x.eq;save("fe_eq",eq);if(view==="equipo")render()}}catch(e){}},function(){});
 </script>
