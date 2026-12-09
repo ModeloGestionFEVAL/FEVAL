@@ -138,6 +138,8 @@ nav{border-top:2px solid var(--gold)}.tab[aria-current=page]{background:var(--go
 .avv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 10px}.avv div{border-radius:12px;padding:10px 12px;background:var(--bg);display:flex;flex-direction:column}
 .avv .t{background:#14213a;color:#fff}.avv .t .avl,.avv .t small{color:#c9d2e3}.avv b{font-size:18px;margin-top:2px;font-variant-numeric:tabular-nums}.avv small{font-size:12px;color:var(--muted)}.avv .e b{color:var(--good)}.avv .x b{color:var(--bad)}
 .avh b{font-size:22px;white-space:nowrap}@media(min-width:760px){.avh b{font-size:34px}.avv b{font-size:22px}}
+
+.avh.avc3{margin:10px 0 6px}.avh.avc3 div{padding:8px 10px}.avh.avc3 b{font-size:20px}.avv.avc3{margin:6px 0 4px}.avv.avc3 b{font-size:16px}@media(min-width:760px){.avh.avc3 b{font-size:24px}.avv.avc3 b{font-size:18px}}
 </style>
 <style>
 .who{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}.who button{border:1px solid rgba(255,255,255,.4);background:transparent;color:inherit;border-radius:999px;padding:4px 12px;font:600 12px var(--body);cursor:pointer}.who button.on{background:#fff;color:var(--ink)}
@@ -310,6 +312,11 @@ function avanceHC(c){var n=c.n,ent=c.ENTREGADO+c.PARCIAL,w=function(a,b){return(
   '<div class="avb" style="height:10px"><i style="width:'+w(c.ve,c.m)+';background:var(--good)"></i><i style="width:'+w(c.ne,c.m)+';background:var(--bad)"></i></div></section>'}
 var HCM="vend",HCO={};
 var ECAM={ENTREGADO:["ok","Entregado"],PARCIAL:["pa","Parcial"],NO_ENTREGADO:["no","Rechazado"],PENDIENTE:["pe","Por entregar"]};
+/* v52: por camión, lo mismo que arriba: % entregado / rechazado / por entregar (suman 100) y la venta */
+function avanceCamHC(q,cob){var n=q.n,ent=q.ENTREGADO+q.PARCIAL;
+  return '<div class="avh avc3"><div class="g"><span class="avl">Entregado</span><b>'+pc1(ent,n)+'</b></div><div class="r"><span class="avl">Rechazado</span><b>'+pc1(q.NO_ENTREGADO,n)+'</b></div><div><span class="avl">Por entregar</span><b>'+pc1(q.PENDIENTE,n)+'</b></div></div>'+
+    '<div class="avv avc3"><div class="t"><span class="avl">Venta en la calle</span><b>'+$(q.m)+'</b><small>'+n+' pedidos</small></div><div class="e"><span class="avl">Entregada</span><b>'+$(q.ve)+'</b><small>'+pc1(q.ve,q.m)+'</small></div><div class="x"><span class="avl">No entregada</span><b>'+$(q.ne)+'</b><small>'+pc1(q.ne,q.m)+'</small></div><div><span class="avl">Por entregar</span><b>'+$(q.vp)+'</b><small>'+pc1(q.vp,q.m)+'</small></div></div>'+
+    '<p class="sub" style="margin-top:2px">Cobrado: <b>'+$(cob)+'</b></p>'}
 function vCamiones(P){var C={};P.forEach(function(x){(C[x.veh]||(C[x.veh]=[])).push(x)});
   return Object.keys(C).sort(function(a,b){return a-b}).map(function(k){var L=C[k].slice().sort(function(a,b){return a.par-b.par}),q=cntHC(L),n=q.n||1,he=q.n-q.PENDIENTE;
     var rutas=[],cond="",ult="",cob=0;L.forEach(function(x){if(x.ruta&&rutas.indexOf(x.ruta)<0)rutas.push(x.ruta);if(x.cond)cond=x.cond;if(x.hora&&x.hora>ult)ult=x.hora;cob+=x.cob||0});
@@ -318,7 +325,7 @@ function vCamiones(P){var C={};P.forEach(function(x){(C[x.veh]||(C[x.veh]=[])).p
       '<p class="sub">'+esc(rutas.join(" · "))+(cond?" · "+esc(cond):" · aún sin registros")+"</p>"+
       '<div class="hcb"><i class="ok" style="width:'+(100*q.ENTREGADO/n)+'%"></i><i class="pa" style="width:'+(100*q.PARCIAL/n)+'%"></i><i class="no" style="width:'+(100*q.NO_ENTREGADO/n)+'%"></i></div>'+
       '<p class="sub">'+q.ENTREGADO+" entregados · "+q.PARCIAL+" parciales · "+q.NO_ENTREGADO+" rechazados · "+q.PENDIENTE+" por entregar"+(ult?" · último registro "+esc(ult):"")+"</p>"+
-      '<div class="var" style="margin-top:8px"><div><span>CARGA</span><b>'+$(q.m)+'</b></div><div><span>COBRADO</span><b>'+$(cob)+'</b></div></div>'+
+      avanceCamHC(q,cob)+
       (sig?'<p class="nx">Siguiente: <b>'+sig.par+" · "+esc(sig.cli)+"</b>"+(sig.llega?" · plan "+esc(sig.llega):"")+"</p>":'<p class="nx"><b>Ruta terminada</b></p>')+
       '<div style="margin-top:8px"><button type="button" class="back" data-hco="'+esc(k)+'">'+(ab?"Ocultar puntos":"Ver los "+q.n+" puntos")+"</button></div>"+
       (ab?L.map(function(x){var e=ECAM[x.est]||ECAM.PENDIENTE,mot=(x.mot?esc(x.mot):"")+(x.obs?(x.mot?" · ":"")+esc(x.obs):"");
