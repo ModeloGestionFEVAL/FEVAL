@@ -506,7 +506,16 @@ function cSvg(o){var S=cPasos(o),P=o.P||1,mx=Math.max(o.P,o.F,1),L=100,W=158,rh=
   return '<svg viewBox="0 0 360 '+(S.length*rh+12)+'" width="100%" role="img" aria-label="Cascada de pedidos a venta">'+h+"</svg>"}
 function cTabla(o){var S=cPasos(o),P=o.P;return '<table class="ctab"><tr><th>Paso</th><th>'+(CAS.mon==="pct"?"% pedido":CAS.mon==="pesos"?"Monto neto":"Monto · % pedido")+"</th></tr>"+
   S.map(function(s){var tot=s[2]==="t";return '<tr class="'+(tot?"sb":"")+'"><td>'+(tot?"":(s[1]>0?"+ ":"− "))+esc(s[0])+'</td><td class="'+(tot?"":s[1]>0?"pos":"neg")+'">'+cVal(s[1],P,!tot&&s[1]<0)+"</td></tr>"}).join("")+"</table>"}
-function cSuma(L){var o={P:0,C:0,Q:0,D:0,PE:0,F:0,RT:0,R:{},ped:0};L.forEach(function(v){["P","C","Q","D","PE","F","RT","ped"].forEach(function(k){o[k]+=v[k]||0});Object.keys(v.R||{}).forEach(function(m){o.R[m]=(o.R[m]||0)+v.R[m]})});return o}
+function cSuma(L){var o={P:0,C:0,Q:0,D:0,PE:0,F:0,RT:0,R:{},ped:0,pay:{}};L.forEach(function(v){["P","C","Q","D","PE","F","RT","ped"].forEach(function(k){o[k]+=v[k]||0});Object.keys(v.R||{}).forEach(function(m){o.R[m]=(o.R[m]||0)+v.R[m]});Object.keys(v.pay||{}).forEach(function(m){o.pay[m]=(o.pay[m]||0)+v.pay[m]})});return o}
+/* v54: cómo se paga la venta (contado, cheque a fecha, crédito, cobra vendedor) */
+function cPagoCol(m){return m==="Contado"?"#1f7a4a":m==="Cheque a fecha"?"#c9962d":/^Crédito/.test(m)?"#2b5fb8":/vendedor/i.test(m)?"#6a4ce2":"#9aa3b2"}
+function cPagoOrd(m){return m==="Contado"?0:m==="Cheque a fecha"?1:/^Crédito/.test(m)?2+(parseInt(m.replace(/\D/g,""),10)||0)/1000:/vendedor/i.test(m)?3:4}
+function cPagos(o){var ven=o.F-o.RT,P=o.pay||{},K=Object.keys(P).filter(function(k){return P[k]>0}).sort(function(a,b){return cPagoOrd(a)-cPagoOrd(b)});if(!ven||!K.length)return "";
+  var cre=K.filter(function(k){return k!=="Contado"&&!/sin registro/i.test(k)}).reduce(function(a,k){return a+P[k]},0),sr=P["Sin registro en FEVAL GO"]||0;
+  return '<section class="card"><div class="th"><h3>¿Cómo se paga la venta?</h3><span class="hint">de '+cM(ven)+' vendidos</span></div>'+
+  '<div style="display:flex;height:16px;border-radius:999px;overflow:hidden;gap:2px">'+K.map(function(k){return '<i title="'+esc(k)+'" style="display:block;flex:'+P[k]+';background:'+cPagoCol(k)+'"></i>'}).join("")+'</div>'+
+  '<table class="ctab">'+K.map(function(k){return '<tr><td><i style="display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:'+cPagoCol(k)+'"></i>'+esc(k)+'</td><td>'+cVal(P[k],ven,false)+'</td></tr>'}).join("")+'<tr class="sb"><td>Venta</td><td>'+cVal(ven,ven,false)+'</td></tr></table>'+
+  '<span class="hint">Contado: efectivo, transferencia o cheque al día. A plazo (cheque a fecha, crédito por condición de pago y cheque cobro vendedor): <b>'+cM(cre)+' · '+cP(cre,ven)+'</b> de la venta todavía no es plata en caja. '+(sr?'Sin registro: entregas que no se marcaron en FEVAL GO, no se sabe cómo se pagaron. ':'')+'Lo vencido sin pagar necesita el informe de cuentas por cobrar de Disvet.</span></section>'}
 function cFila(nm,o,cls,attr){var P=o.P,ven=o.F-o.RT,p=P?ven/P:0;return '<tr class="'+cls+'"'+(attr||"")+"><td>"+nm+"</td><td>"+cM(P)+'</td><td class="neg">'+cP(o.C,P)+'</td><td class="neg">'+cP(o.Q,P)+'</td><td class="neg">'+cP(o.RT,P)+'</td><td><span class="pill '+(p>=0.85?"p-ok":p>=0.75?"p-mid":"p-bad")+'">'+(P?Math.round(p*100)+"%":"—")+"</span></td></tr>"}
 function cSups(d){var V=d.vend||[],sups=(d.sups||[]).slice();V.forEach(function(v){if(sups.indexOf(v.sup)<0)sups.push(v.sup)});
   var h='<table class="ctab cs"><tr><th>Supervisor<br>vendedor</th><th>Pedido</th><th>Créd.</th><th>Quieb.</th><th>Rech.</th><th>Venta</th></tr>';
@@ -535,6 +544,7 @@ function vCasc(){var d=CAS.d,h='<div class="cseg">'+[["dia","Día"],["semana","S
   if(o.PE)h+='<div class="cnota i" style="margin-top:10px">'+cM(o.PE)+" de pedidos de ayer u hoy todavía no tienen factura: la cascada se completa cuando cargues el INF_DIARIO.</div>";
   h+='<section class="card"><div class="th"><h3>Cascada de pedidos a venta</h3></div><span class="sub">Montos netos (sin IVA) · % sobre lo pedido · '+o.ped+" pedidos</span>"+
     '<div class="cleg"><span><i style="background:#0c2f66"></i>Totales</span><span><i style="background:#c9962d"></i>Antes de facturar</span><span><i style="background:#c8372d"></i>Rechazos en la calle</span><span><i style="background:#9aa3b2"></i>Diferencia</span></div>'+cSvg(o)+"</section>";
+  h+=cPagos(o);
   h+='<section class="card"><h3>Detalle</h3>'+cTabla(o)+'<span class="hint">Crédito / no facturado: pedidos que no se facturaron y no se explican por quiebre (en general, clientes bloqueados). Diferencia: lo facturado no calza con lo pedido menos el quiebre (cambios de precio, productos cambiados); si es positiva, se facturó más de lo pedido.</span></section>';
   if(!tit)h+='<section class="card"><div class="th"><h3>Por supervisor</h3><span class="hint">toca para abrir</span></div><div class="tw">'+cSups(d)+"</div></section>";
   return h+cUpload()+cEstado(d)}
