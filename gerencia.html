@@ -541,7 +541,7 @@ function vCasc(){var d=CAS.d,h='<div class="cseg">'+[["dia","Día"],["semana","S
   var ven=o.F-o.RT,p=ven/o.P;
   if(tit)h+='<div style="margin-top:10px"><button type="button" class="back" data-cvend="">‹ Volver a FEVAL</button></div><h2 style="margin:4px 0 0">'+esc(tit)+"</h2>";
   h+='<section class="chero"><div class="k">'+(tit?"VENTA NETA DEL VENDEDOR":"VENTA NETA REAL")+'</div><div class="r"><div><div class="n">'+cM(ven)+'</div><div class="p">de '+cM(o.P)+" pedidos<br>se perdieron "+cM(o.P-ven)+'</div></div><div class="pc">'+Math.round(p*100)+"%</div></div></section>";
-  if(o.PE)h+='<div class="cnota i" style="margin-top:10px">'+cM(o.PE)+" de pedidos de ayer u hoy todavía no tienen factura: la cascada se completa cuando cargues el INF_DIARIO.</div>";
+  if(o.PE)h+='<div class="cnota i" style="margin-top:10px">'+cM(o.PE)+" de pedidos de los últimos 2 días hábiles todavía no tienen factura (es normal: Disvet factura 1 a 3 días después). Pasan solos a Facturación cuando cargues el INF_DIARIO.</div>";
   h+='<section class="card"><div class="th"><h3>Cascada de pedidos a venta</h3></div><span class="sub">Montos netos (sin IVA) · % sobre lo pedido · '+o.ped+" pedidos</span>"+
     '<div class="cleg"><span><i style="background:#0c2f66"></i>Totales</span><span><i style="background:#c9962d"></i>Antes de facturar</span><span><i style="background:#c8372d"></i>Rechazos en la calle</span><span><i style="background:#9aa3b2"></i>Diferencia</span></div>'+cSvg(o)+"</section>";
   h+=cPagos(o);
