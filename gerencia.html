@@ -486,7 +486,8 @@ function cascLeerRCV(txt){
 
 /* ======================= v53: Cascada de pedidos a venta ======================= */
 /* v57: período fijo pedido por gerencia (pedidos del 1 al 4 de diciembre, facturas y notas de crédito hasta el 9), por día. null = libre. */
-var CAS_FIJO={dias:["2026-12-01","2026-12-02","2026-12-03","2026-12-04"],corte:"2026-12-09"};
+/* v60: por DÍA DE DESPACHO (día en que salió la factura): despachos del 3, 4, 7 y 9 de diciembre = pedidos del 1 al 4. */
+var CAS_FIJO={desp:true,dias:["2026-12-03","2026-12-04","2026-12-07","2026-12-09"],corte:"2026-12-11"};
 var CAS={per:CAS_FIJO?"dia":"semana",ref:CAS_FIJO?CAS_FIJO.dias[0]:"",mon:"ambos",d:null,err:"",car:false,abierto:{},vend:null,up:null,key:""};
 function cIso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function cD(f){return new Date(f+"T12:00:00")}
@@ -545,9 +546,9 @@ function cEstado(d){var u=d.ult||{},f=function(x){return x?x.slice(8)+"/"+x.slic
   (d.reing&&d.reing.n?" <b>"+d.reing.n+" pedidos ("+cM(d.reing.m)+") se ingresaron de nuevo otro día</b> para el mismo cliente: salen como «Reingresado otro día» (no es crédito) y se venden en el pedido nuevo. Los pedidos ingresados quedan igual que en Disvet.":"")+(d.sinPed&&d.sinPed.n?" "+d.sinPed.n+" facturas del período no encontraron su pedido ("+cM(d.sinPed.m)+"): falta cargar el Listado de Pedidos de esos días.":"")+(d.rep&&!d.rep.ok?' <b style="color:var(--bad)">'+esc(d.rep.err)+"</b>":"")+"</p>"}
 function cSelFijo(){var F=CAS_FIJO,DS=["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"],u=F.dias[F.dias.length-1],c=F.corte;
   return '<div class="cseg">'+F.dias.map(function(f){return '<button type="button" data-cdia="'+f+'" class="'+(CAS.per==="dia"&&CAS.ref===f?"on":"")+'">'+DS[cD(f).getDay()]+" "+cD(f).getDate()+"</button>"}).join("")+
-    '<button type="button" data-cdia="todo" class="'+(CAS.per==="todo"?"on":"")+'">'+cD(F.dias[0]).getDate()+" al "+cD(u).getDate()+"</button></div>"+
-    '<div class="cper" style="justify-content:center"><span>'+(CAS.per==="todo"?"Pedidos del "+cD(F.dias[0]).getDate()+" al "+cD(u).getDate()+" de "+MESES[cD(u).getMonth()]:"Pedidos del "+fechaL(CAS.ref).replace(/^./,function(x){return x.toLowerCase()}))+'</span></div>'+
-    '<p class="hint" style="text-align:center;margin:2px 0 0">Facturas y notas de crédito hasta el '+cD(c).getDate()+" de "+MESES[cD(c).getMonth()]+"</p>"}
+    '<button type="button" data-cdia="todo" class="'+(CAS.per==="todo"?"on":"")+'">'+(F.desp?"Total":cD(F.dias[0]).getDate()+" al "+cD(u).getDate())+"</button></div>"+
+    '<div class="cper" style="justify-content:center"><span>'+(CAS.per==="todo"?(F.desp?"Despachos del ":"Pedidos del ")+cD(F.dias[0]).getDate()+" al "+cD(u).getDate()+" de "+MESES[cD(u).getMonth()]:(F.desp?"Despacho del ":"Pedidos del ")+fechaL(CAS.ref).replace(/^./,function(x){return x.toLowerCase()}))+'</span></div>'+
+    '<p class="hint" style="text-align:center;margin:2px 0 0">'+(F.desp?"Cada pedido cuenta en el día que salió su factura; los no facturados, en el día que les tocaba salir. Notas de crédito hasta el ":"Facturas y notas de crédito hasta el ")+cD(c).getDate()+" de "+MESES[cD(c).getMonth()]+"</p>"}
 function vCasc(){var d=CAS.d,h=(CAS_FIJO?cSelFijo():'<div class="cseg">'+[["dia","Día"],["semana","Semana"],["mes","Mes"]].map(function(x){return '<button type="button" data-cper="'+x[0]+'" class="'+(CAS.per===x[0]?"on":"")+'">'+x[1]+"</button>"}).join("")+"</div>"+
   '<div class="cper"><button type="button" data-cmov="-1" aria-label="Anterior">‹</button><span>'+cTxtRango()+'</span><button type="button" data-cmov="1" aria-label="Siguiente">›</button></div>')+
   '<div class="cmon">'+[["ambos","$ y %"],["pesos","Solo $"],["pct","Solo %"]].map(function(x){return '<button type="button" data-cmon="'+x[0]+'" class="'+(CAS.mon===x[0]?"on":"")+'">'+x[1]+"</button>"}).join("")+"</div>";
