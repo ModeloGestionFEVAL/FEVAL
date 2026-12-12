@@ -485,11 +485,13 @@ function cascLeerRCV(txt){
 }
 
 /* ======================= v53: Cascada de pedidos a venta ======================= */
-var CAS={per:"semana",ref:"",mon:"ambos",d:null,err:"",car:false,abierto:{},vend:null,up:null,key:""};
+/* v57: período fijo pedido por gerencia (pedidos del 1 al 4 de diciembre, facturas y notas de crédito hasta el 9), por día. null = libre. */
+var CAS_FIJO={dias:["2026-12-01","2026-12-02","2026-12-03","2026-12-04"],corte:"2026-12-09"};
+var CAS={per:CAS_FIJO?"dia":"semana",ref:CAS_FIJO?CAS_FIJO.dias[0]:"",mon:"ambos",d:null,err:"",car:false,abierto:{},vend:null,up:null,key:""};
 function cIso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function cD(f){return new Date(f+"T12:00:00")}
 function cSum(f,n){var d=cD(f);d.setDate(d.getDate()+n);return cIso(d)}
-function cRango(){var r=CAS.ref||hoyL(),d=cD(r);if(CAS.per==="dia")return [r,r];
+function cRango(){var r=CAS.ref||hoyL(),d=cD(r);if(CAS.per==="todo"&&CAS_FIJO)return [CAS_FIJO.dias[0],CAS_FIJO.dias[CAS_FIJO.dias.length-1]];if(CAS.per==="dia")return [r,r];
   if(CAS.per==="semana"){var a=cSum(r,-((d.getDay()+6)%7));return [a,cSum(a,6)]}
   var a2=r.slice(0,8)+"01",e=new Date(d.getFullYear(),d.getMonth()+1,0);return [a2,cIso(e)]}
 function cMover(n){var r=CAS.ref||hoyL();if(CAS.per==="dia")CAS.ref=cSum(r,n);else if(CAS.per==="semana")CAS.ref=cSum(r,7*n);else{var d=cD(r);d.setDate(1);d.setMonth(d.getMonth()+n);CAS.ref=cIso(d)}cargarCas()}
@@ -541,8 +543,13 @@ function cEstado(d){var u=d.ult||{},f=function(x){return x?x.slice(8)+"/"+x.slic
   var nc=d.usaNC?" Rechazos = <b>notas de crédito del SII</b> ("+(d.nNC||0)+" en el período), con el motivo que marcó el transportista en FEVAL GO."+(d.refac&&d.refac.n?" "+d.refac.n+" refacturaciones (factura anulada y emitida de nuevo por el mismo monto, "+cM(d.refac.m)+") no cuentan como rechazo.":"")+(d.ctl&&d.ctl.sinNC?' <b style="color:var(--bad)">Control: '+cM(d.ctl.sinNC)+" rechazados en ruta todavía sin nota de crédito.</b>":""):" Rechazos según FEVAL GO (falta cargar el Registro de Ventas del SII para usar las notas de crédito).";
   return '<p class="hint" style="margin-top:10px">Datos cargados hasta: pedidos '+f(u.ped)+" · quiebre "+f(u.qui)+" · facturas "+f(u.fac)+" · notas de crédito "+f(u.nc)+"."+nc+" Montos netos (sin IVA). Se cuenta por fecha del pedido: cada pedido se sigue hasta su factura (1 a 6 días después) y su entrega en FEVAL GO."+
   (d.sinPed&&d.sinPed.n?" "+d.sinPed.n+" facturas del período no encontraron su pedido ("+cM(d.sinPed.m)+"): falta cargar el Listado de Pedidos de esos días.":"")+(d.rep&&!d.rep.ok?' <b style="color:var(--bad)">'+esc(d.rep.err)+"</b>":"")+"</p>"}
-function vCasc(){var d=CAS.d,h='<div class="cseg">'+[["dia","Día"],["semana","Semana"],["mes","Mes"]].map(function(x){return '<button type="button" data-cper="'+x[0]+'" class="'+(CAS.per===x[0]?"on":"")+'">'+x[1]+"</button>"}).join("")+"</div>"+
-  '<div class="cper"><button type="button" data-cmov="-1" aria-label="Anterior">‹</button><span>'+cTxtRango()+'</span><button type="button" data-cmov="1" aria-label="Siguiente">›</button></div>'+
+function cSelFijo(){var F=CAS_FIJO,DS=["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"],u=F.dias[F.dias.length-1],c=F.corte;
+  return '<div class="cseg">'+F.dias.map(function(f){return '<button type="button" data-cdia="'+f+'" class="'+(CAS.per==="dia"&&CAS.ref===f?"on":"")+'">'+DS[cD(f).getDay()]+" "+cD(f).getDate()+"</button>"}).join("")+
+    '<button type="button" data-cdia="todo" class="'+(CAS.per==="todo"?"on":"")+'">'+cD(F.dias[0]).getDate()+" al "+cD(u).getDate()+"</button></div>"+
+    '<div class="cper" style="justify-content:center"><span>'+(CAS.per==="todo"?"Pedidos del "+cD(F.dias[0]).getDate()+" al "+cD(u).getDate()+" de "+MESES[cD(u).getMonth()]:"Pedidos del "+fechaL(CAS.ref).replace(/^./,function(x){return x.toLowerCase()}))+'</span></div>'+
+    '<p class="hint" style="text-align:center;margin:2px 0 0">Facturas y notas de crédito hasta el '+cD(c).getDate()+" de "+MESES[cD(c).getMonth()]+"</p>"}
+function vCasc(){var d=CAS.d,h=(CAS_FIJO?cSelFijo():'<div class="cseg">'+[["dia","Día"],["semana","Semana"],["mes","Mes"]].map(function(x){return '<button type="button" data-cper="'+x[0]+'" class="'+(CAS.per===x[0]?"on":"")+'">'+x[1]+"</button>"}).join("")+"</div>"+
+  '<div class="cper"><button type="button" data-cmov="-1" aria-label="Anterior">‹</button><span>'+cTxtRango()+'</span><button type="button" data-cmov="1" aria-label="Siguiente">›</button></div>')+
   '<div class="cmon">'+[["ambos","$ y %"],["pesos","Solo $"],["pct","Solo %"]].map(function(x){return '<button type="button" data-cmon="'+x[0]+'" class="'+(CAS.mon===x[0]?"on":"")+'">'+x[1]+"</button>"}).join("")+"</div>";
   if(CAS.car&&!d)return h+'<section class="card"><h3>Calculando la cascada…</h3><p class="sub">Cruzando pedidos, quiebre, facturas y FEVAL GO.</p></section>'+cUpload();
   if(CAS.err)h+='<section class="card"><h3>No se pudo cargar</h3><p class="sub">'+esc(CAS.err)+'</p><button type="button" class="back" data-act="casR">Reintentar</button></section>';
@@ -577,6 +584,7 @@ function cSubir(files){CAS.up=["Leyendo "+files.length+" archivo(s)…"];render(
 document.addEventListener("change",function(e){if(e.target&&e.target.id==="cfile"&&e.target.files.length)cSubir(e.target.files)});
 
 document.addEventListener("click",function(e){var b,y=window.scrollY;
+  if((b=e.target.closest("[data-cdia]"))){var dd=b.dataset.cdia;if(dd==="todo")CAS.per="todo";else{CAS.per="dia";CAS.ref=dd}CAS.vend=null;cargarCas();return}
   if((b=e.target.closest("[data-cper]"))){CAS.per=b.dataset.cper;CAS.vend=null;cargarCas();return}
   if((b=e.target.closest("[data-cmov]"))){cMover(+b.dataset.cmov);return}
   if((b=e.target.closest("[data-cmon]"))){CAS.mon=b.dataset.cmon;render();window.scrollTo(0,y);return}
