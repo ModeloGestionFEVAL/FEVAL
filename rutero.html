@@ -594,6 +594,8 @@ function cargarCalle(){CALLE.car=true;CALLE.err="";if(view==="calle")render();
 var EST_HC={ENTREGADO:["ok","Entregado"],PARCIAL:["pa","Parcial"],NO_ENTREGADO:["no","Rechazado"],PENDIENTE:["pe","Por entregar"]};
 /* v41: la factura completa de un punto de Hoy a la calle */
 var FACS={},FACK="";
+/* los montos de Hoy a la calle vienen con IVA (Listado de Pedidos); el neto es lo que cuenta para la meta */
+function netoCalle(n){return Math.round((n||0)/1.19)}
 function facPesos(n){return "$"+String(Math.round(n||0)).replace(/\B(?=(\d{3})+(?!\d))/g,".")}
 function facCerrar(){var m=document.getElementById("facM");if(m)m.parentNode.removeChild(m);FACK=""}
 function facPinta(html){var m=document.getElementById("facM");
@@ -631,7 +633,7 @@ function vCalle(){var d=CALLE.d,h='<h2 style="margin:14px 0 2px">Hoy a la calle<
   if(d&&d.fecha!==hoy())d=null;
   if(!d){return h+'<section class="card"><p class="empty" style="margin:0">'+(CALLE.car?"Cargando las entregas de hoy…":esc(CALLE.err||"Sin datos todavía."))+'</p>'+(CALLE.car?"":'<div style="margin-top:8px"><button type="button" class="btn small" data-act="calleR">Reintentar</button></div>')+"</section>"}
   var P=d.p,c={ENTREGADO:0,PARCIAL:0,NO_ENTREGADO:0,PENDIENTE:0},m=0;P.forEach(function(x){c[x.est]=(c[x.est]||0)+1;m+=x.monto});
-  h+='<p class="sub">Tus clientes con despacho hoy: '+P.length+' pedidos · '+pesos(m)+'. Actualizado '+esc(d.act)+(CALLE.car?" · actualizando…":"")+'</p>';
+  h+='<p class="sub">Tus clientes con despacho hoy: '+P.length+' pedidos · '+pesos(m)+' con IVA ('+pesos(netoCalle(m))+' neto, lo que cuenta para tu meta). Actualizado '+esc(d.act)+(CALLE.car?" · actualizando…":"")+'</p>';
   if(CALLE.err)h+='<p class="sub" style="color:#C8372D">'+esc(CALLE.err)+"</p>";
   h+='<div class="hcg"><div class="ok"><b>'+c.ENTREGADO+'</b><span>Entregados</span></div><div class="pa"><b>'+c.PARCIAL+'</b><span>Parciales</span></div><div class="no"><b>'+c.NO_ENTREGADO+'</b><span>Rechazados</span></div><div class="pe"><b>'+c.PENDIENTE+'</b><span>Por entregar</span></div></div>';
   h+='<div style="margin:4px 0 10px"><button type="button" class="btn small" data-act="calleR">↻ Actualizar</button></div>';
@@ -641,7 +643,7 @@ function vCalle(){var d=CALLE.d,h='<h2 style="margin:14px 0 2px">Hoy a la calle<
     h+='<section class="card"><h3>'+g[1]+" ("+L.length+")</h3>"+L.map(function(x){
       var det=x.est==="PENDIENTE"?"Llega aprox. "+esc(x.llega):(x.hora?"A las "+esc(x.hora):"");
       var mot=(x.mot?esc(x.mot):"")+(x.obs?(x.mot?" · ":"")+esc(x.obs):"");
-      return '<div class="hci tap" data-act="calleX" data-k="'+esc(x.veh+"|"+x.par)+'"><span class="dot '+e[0]+'"></span><div class="tx"><b>'+esc(x.cli)+"</b><small>"+esc(x.dir)+(x.com?", "+esc(x.com):"")+" · Pedido "+esc(x.ped)+"</small>"+(det?"<small>"+det+"</small>":"")+(mot?"<em>"+mot+"</em>":"")+(x.foto?'<em><a href="'+esc(x.foto)+'" target="_blank" rel="noopener">Ver foto</a></em>':"")+calleRep(x)+"<div>"+facBtn(x)+'</div></div><div class="mt">'+pesos(x.monto)+(x.noEnt&&x.est==="PARCIAL"?"<small>No entregado "+pesos(x.noEnt)+"</small>":"")+"</div></div>"}).join("")+"</section>"});
+      return '<div class="hci tap" data-act="calleX" data-k="'+esc(x.veh+"|"+x.par)+'"><span class="dot '+e[0]+'"></span><div class="tx"><b>'+esc(x.cli)+"</b><small>"+esc(x.dir)+(x.com?", "+esc(x.com):"")+" · Pedido "+esc(x.ped)+"</small>"+(det?"<small>"+det+"</small>":"")+(mot?"<em>"+mot+"</em>":"")+(x.foto?'<em><a href="'+esc(x.foto)+'" target="_blank" rel="noopener">Ver foto</a></em>':"")+calleRep(x)+"<div>"+facBtn(x)+'</div></div><div class="mt">'+pesos(x.monto)+'<small>con IVA · neto '+pesos(netoCalle(x.monto))+'</small>'+(x.noEnt&&x.est==="PARCIAL"?"<small>No entregado "+pesos(x.noEnt)+" con IVA</small>":"")+"</div></div>"}).join("")+"</section>"});
   return h}
 function render(){var m=document.getElementById("main");
   if(MAP&&!(view==="ruta"&&MAPA))quitarMapa();
