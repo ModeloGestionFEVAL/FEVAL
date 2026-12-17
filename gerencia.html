@@ -462,8 +462,8 @@ function cascLeerLibro(wb, XLSX){
           var a = A[k] || (A[k] = [cascIso(r[j("FECHA PEDIDO")]), ped, String(r[j("TERRITORIO")]).trim(), String(r[j("RUT CLIENTE")]).replace(/\s/g, ""), sku, String(r[j("DESCRIPCION")]).trim(), 0, 0]);
           a[6] += cascNum(r[j("QUIEBRE")]); a[7] += cascNum(r[j("VALORIZADO")]); });
         Object.keys(A).forEach(function (k) { out.qui.push(A[k]); }); out.hojas.push(sn + " (quiebre)"); } return; }
-    // Facturas del INF_DIARIO: hojas "INF. FACTURAS dd-mm-aaaa" o "FACT dd-mm-aaaa"
-    if (/^(INF\.?\s*FACTURAS|FACT)\s+\d{2}-\d{2}-\d{4}$/i.test(sn.trim())) { h = cascHdr(rows, ["N° FACTURA", "RUT CLIENTE", "MONTO"]);
+    // Facturas del INF_DIARIO: hojas "INF. FACTURAS dd-mm-aaaa", "INF.FACT dd-mm-aaaa", "INF. FACT dd-mm-aaaa" o "FACT dd-mm-aaaa"
+    if (/^(INF\.?\s*FACT(URAS)?|FACT)\s+\d{2}-\d{2}-\d{4}$/i.test(sn.trim())) { h = cascHdr(rows, ["N° FACTURA", "RUT CLIENTE", "MONTO"]);
       if (h) { var c3 = h.c, k3 = function (n) { return c3.indexOf(n); };
         rows.slice(h.i + 1).forEach(function (r) { var nf = String(r[k3("N° FACTURA")]).trim(); if (!/^\d+$/.test(nf)) return;
           out.fac.push([cascIso(r[k3("FECHA DE EMISION")]), nf, String(r[k3("RUT CLIENTE")]).replace(/\s/g, ""), String(r[k3("LOCAL")]).trim(), String(r[k3("RECORRIDO")]).trim(), String(r[k3("TIPO DE DOCUMENTO")]).trim() || "FACT", cascNum(r[k3("MONTO")])]); });
