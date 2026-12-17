@@ -487,7 +487,7 @@ function cascLeerRCV(txt){
 /* ======================= v53: Cascada de pedidos a venta ======================= */
 /* v57: período fijo pedido por gerencia (pedidos del 1 al 4 de diciembre, facturas y notas de crédito hasta el 9), por día. null = libre. */
 /* v60: por DÍA DE DESPACHO (día en que salió la factura): despachos del 3, 4, 7 y 9 de diciembre = pedidos del 1 al 4. */
-var CAS_FIJO={desp:true,dias:["2026-12-03","2026-12-04","2026-12-07","2026-12-09","2026-12-10","2026-12-11"],corte:"2026-12-15"};
+var CAS_FIJO={desp:true,dias:["2026-12-03","2026-12-04","2026-12-07","2026-12-09","2026-12-10","2026-12-11","2026-12-14","2026-12-15","2026-12-16","2026-12-17"],corte:"2026-12-17"};
 var CAS={per:CAS_FIJO?"dia":"semana",ref:CAS_FIJO?CAS_FIJO.dias[0]:"",mon:"ambos",d:null,err:"",car:false,abierto:{},vend:null,up:null,key:""};
 function cIso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function cD(f){return new Date(f+"T12:00:00")}
