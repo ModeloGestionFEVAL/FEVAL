@@ -669,7 +669,7 @@ function vEquipo(){var h=(VOL?estante()+'<h2>Hola, '+esc(String(SES.n).split(" "
 
 /* ---------- Ruta de un vendedor ---------- */
 function abrir(v){VEND=v;view="ruta";DATA=load("fe_rut_"+v);mezclarCola();ERR="";ORD=null;ORIG=null;fq="";DIA=diaHoy();POP=null;POPV=false;INF=null;render();window.scrollTo(0,0);cargarPOP(v);
-  api("getRutero",[v]).then(function(r){if(VEND!==v)return;DATA=r;mezclarCola();if(r.dia!=null&&r.dia<=4&&VEND===v&&!abrir.dfix){abrir.dfix=1;DIA=r.dia}save("fe_rut_"+v,r);ORD=null;if(view!=="equipo"&&quieto())render();vigilar();chequear(null,false)},
+  api("getRutero",[v]).then(function(r){if(VEND!==v)return;DATA=r;mezclarCola();if(r.dia!=null&&r.dia<=4&&VEND===v&&(!abrir.dfix||abrir.dhoy!==r.hoy)){abrir.dfix=1;abrir.dhoy=r.hoy;DIA=r.dia}save("fe_rut_"+v,r);ORD=null;if(view!=="equipo"&&quieto())render();vigilar();chequear(null,false)},
     function(e){if(VEND!==v)return;ERR=String(e&&e.message||e);if(/desconocida/i.test(ERR))ERR="Falta actualizar el Código en la planilla (versión 16).";if(view!=="equipo")render()})}
 function delDia(d){return DATA?DATA.cli.filter(function(c){return c.d&&c.d[d]}):[]}
 function dist(a,b){var R=6371,x=(b.lo-a.lo)*Math.PI/180*Math.cos((a.la+b.la)/2*Math.PI/180),y=(b.la-a.la)*Math.PI/180;return R*Math.sqrt(x*x+y*y)}
@@ -784,7 +784,9 @@ function cliHTML(c,i){var vi=visto(c.c),fr=String(c.fr||"").toUpperCase();
 function etaHTML(c){var x=ORD&&ORD.m[c.c];if(!x||x.eta==null)return "";
   return '<div class="ds">Llegada estimada <b>~'+sqHora(x.eta)+"</b>"+(x.tarde?' <span class="tag b">Después del cierre ('+sqHora(sqVentana(c)[1])+")</span>":"")+(x.fuera&&!x.tarde?' <span class="tag w">Después de las 18:00</span>':"")+"</div>"}
 function visBtn(c,vi){if(vi){var x=DATA.vis[c.c];return '<span class="btn small done" aria-label="Visitado"><svg class="ck" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg>Visitado '+esc(String(x.h||"").slice(-5))+(x.por&&norm(x.por)!==norm(VEND)?" · "+esc(x.por):"")+(x.pend?" · ⏳ enviando":"")+"</span>"}
-  if(!PUEDE||!esHoy())return "";
+  if(!PUEDE)return "";
+  /* v67: si la ruta guardada es de otro día (app abierta desde ayer o sin señal), no se puede marcar: se ofrece actualizar. */
+  if(!esHoy())return DIA===diaHoy()&&DATA&&DATA.hoy!==hoy()?'<button type="button" class="btn small" data-act="vend" data-v="'+esc(VEND)+'">Actualizar ruta de hoy para marcar llegada</button>':"";
   var ub='<button type="button" class="btn ghost small'+(UBQ[c.c]?" ubq":"")+'" data-act="ubic" data-c="'+esc(c.c)+'">'+(UBE[c.c]?"Guardando ubicación…":UBQ[c.c]?"¿Estás en la puerta? Toca otra vez":(c.la==null||c.src==="dudosa"?"Fijar ubicación aquí":"Actualizar ubicación"))+"</button>";
   if(c.la==null||c.src==="dudosa")return '<span class="ds" style="align-self:center">Sin ubicación confiable: párate en la puerta del cliente y fija la ubicación.</span>'+ub;
   return '<button type="button" class="btn ghost small" data-act="llegue" data-c="'+esc(c.c)+'">'+(ENV[c.c]?"Validando…":"Marcar llegada")+"</button>"+ub}
@@ -888,7 +890,9 @@ function refrescar(){if(view==="ruta"&&!MAPA&&quieto()){var y=window.scrollY;ren
 function vigilar(){var on=PUEDE&&view==="ruta"&&esHoy()&&document.visibilityState==="visible"&&navigator.geolocation;
   if(on&&WATCH===null){WATCH=navigator.geolocation.watchPosition(function(p){if(Date.now()-ULTCHK<15000)return;ULTCHK=Date.now();procesar({la:p.coords.latitude,lo:p.coords.longitude,acc:p.coords.accuracy},null,false)},function(){},{enableHighAccuracy:true,maximumAge:10000})}
   if(!on&&WATCH!==null){navigator.geolocation.clearWatch(WATCH);WATCH=null}}
-document.addEventListener("visibilitychange",function(){vigilar();if(document.visibilityState==="visible")chequear(null,false)});
+document.addEventListener("visibilitychange",function(){vigilar();if(document.visibilityState==="visible"){chequear(null,false);
+  /* v67: si la app quedó abierta desde otro día, al volver a ella se recarga la ruta de hoy. */
+  if(VEND&&DATA&&DATA.hoy&&DATA.hoy!==hoy()&&Date.now()-(abrir.rT||0)>60000){abrir.rT=Date.now();var vw=view;abrir(VEND);if(vw!=="ruta"){view=vw;render()}}}});
 setInterval(vigilar,5000);
 
 /* ---------- Material POP ---------- */
