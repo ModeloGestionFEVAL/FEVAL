@@ -526,7 +526,7 @@ function cascLeerRCV(txt){
 /* ======================= v53: Cascada de pedidos a venta ======================= */
 /* v57: período fijo pedido por gerencia (pedidos del 1 al 4 de diciembre, facturas y notas de crédito hasta el 9), por día. null = libre. */
 /* v60: por DÍA DE DESPACHO (día en que salió la factura): despachos del 3, 4, 7 y 9 de diciembre = pedidos del 1 al 4. */
-var CAS_FIJO={desp:true,dias:["2026-12-03","2026-12-04","2026-12-07","2026-12-09","2026-12-10","2026-12-11","2026-12-14","2026-12-15","2026-12-16","2026-12-17"],corte:"2026-12-17"};
+var CAS_FIJO={desp:true,dias:["2026-12-03","2026-12-04","2026-12-07","2026-12-09","2026-12-10","2026-12-11","2026-12-14","2026-12-15","2026-12-16","2026-12-17","2026-12-18","2026-12-21","2026-12-22","2026-12-23"],corte:"2026-12-23",curso:"2026-12-23",parcial:["2026-12-22","2026-12-23"]};
 var CAS={per:CAS_FIJO?"dia":"semana",ref:CAS_FIJO?CAS_FIJO.dias[0]:"",mon:"ambos",d:null,err:"",car:false,abierto:{},vend:null,up:null,key:""};
 function cIso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function cD(f){return new Date(f+"T12:00:00")}
@@ -587,7 +587,9 @@ function cSelFijo(){var F=CAS_FIJO,DS=["Dom","Lun","Mar","Mié","Jue","Vie","Sá
   return '<div class="cseg">'+F.dias.map(function(f){return '<button type="button" data-cdia="'+f+'" class="'+(CAS.per==="dia"&&CAS.ref===f?"on":"")+'">'+DS[cD(f).getDay()]+" "+cD(f).getDate()+"</button>"}).join("")+
     '<button type="button" data-cdia="todo" class="'+(CAS.per==="todo"?"on":"")+'">'+(F.desp?"Total":cD(F.dias[0]).getDate()+" al "+cD(u).getDate())+"</button></div>"+
     '<div class="cper" style="justify-content:center"><span>'+(CAS.per==="todo"?(F.desp?"Despachos del ":"Pedidos del ")+cD(F.dias[0]).getDate()+" al "+cD(u).getDate()+" de "+MESES[cD(u).getMonth()]:(F.desp?"Despacho del ":"Pedidos del ")+fechaL(CAS.ref).replace(/^./,function(x){return x.toLowerCase()}))+'</span></div>'+
-    '<p class="hint" style="text-align:center;margin:2px 0 0">'+(F.desp?"Cada pedido cuenta en el día que salió su factura; los no facturados, en el día que les tocaba salir. Notas de crédito hasta el ":"Facturas y notas de crédito hasta el ")+cD(c).getDate()+" de "+MESES[cD(c).getMonth()]+"</p>"}
+    '<p class="hint" style="text-align:center;margin:2px 0 0">'+(F.desp?"Cada pedido cuenta en el día que salió su factura; los no facturados, en el día que les tocaba salir. Notas de crédito hasta el ":"Facturas y notas de crédito hasta el ")+cD(c).getDate()+" de "+MESES[cD(c).getMonth()]+"</p>"+
+    (F.curso&&(CAS.per==="todo"||CAS.ref===F.curso)?'<div class="cnota i" style="margin-top:8px"><b>El '+cD(F.curso).getDate()+' está en ruta:</b> faltan los rechazos del día, así que su venta todavía va a bajar.</div>':"")+
+    (F.parcial&&(CAS.per==="todo"||F.parcial.indexOf(CAS.ref)>=0)?'<div class="cnota i" style="margin-top:8px"><b>Quiebre parcial en el '+F.parcial.map(function(x){return cD(x).getDate()}).join(" y ")+':</b> faltan 63 pedidos por revisar en Disvet. Por ahora ese monto aparece en «Diferencia» o «Crédito / no facturado».</div>':"")}
 function vCasc(){var d=CAS.d,h=(CAS_FIJO?cSelFijo():'<div class="cseg">'+[["dia","Día"],["semana","Semana"],["mes","Mes"]].map(function(x){return '<button type="button" data-cper="'+x[0]+'" class="'+(CAS.per===x[0]?"on":"")+'">'+x[1]+"</button>"}).join("")+"</div>"+
   '<div class="cper"><button type="button" data-cmov="-1" aria-label="Anterior">‹</button><span>'+cTxtRango()+'</span><button type="button" data-cmov="1" aria-label="Siguiente">›</button></div>')+
   '<div class="cmon">'+[["ambos","$ y %"],["pesos","Solo $"],["pct","Solo %"]].map(function(x){return '<button type="button" data-cmon="'+x[0]+'" class="'+(CAS.mon===x[0]?"on":"")+'">'+x[1]+"</button>"}).join("")+"</div>";
