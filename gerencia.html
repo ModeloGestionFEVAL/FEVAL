@@ -143,6 +143,11 @@ nav{border-top:2px solid var(--gold)}.tab[aria-current=page]{background:var(--go
 
 .avh.avc3{margin:10px 0 6px}.avh.avc3 div{padding:8px 10px}.avh.avc3 b{font-size:20px}.avv.avc3{margin:6px 0 4px}.avv.avc3 b{font-size:16px}@media(min-width:760px){.avh.avc3 b{font-size:24px}.avv.avc3 b{font-size:18px}}
 
+/* v72: COCH por semana */
+.cseg.csm{grid-template-columns:repeat(4,1fr)}.csm button:first-child{grid-column:1/-1}.cseg.csm button{padding:9px 3px}.csm button,.cdd button{line-height:1.15}.csm button small{display:block;font-size:10px;font-weight:500;opacity:.8}.cdd{margin-top:6px}
+.csb{display:grid;grid-template-columns:78px 1fr 62px;gap:8px;align-items:center;width:100%;background:none;border:0;border-radius:8px;padding:7px 4px;font:inherit;color:inherit;text-align:left;cursor:pointer}.csb.on{background:#eef3fb}
+.csb small{display:block;font-size:11px;opacity:.7}.csb .b{display:flex;height:20px;gap:2px}.csb .b i{display:block;border-radius:2px}.csb .c{text-align:right}
+table.csw td,table.csw th{white-space:nowrap;padding-left:2px;padding-right:2px;font-size:11px;letter-spacing:-.01em}table.csw th{font-size:9.5px}table.csw td:first-child{white-space:normal;min-width:56px;max-width:84px;font-size:10px}table.csw td,table.csw th{letter-spacing:-.03em}@media(min-width:760px){table.csw td,table.csw th{font-size:13px;padding-left:6px;padding-right:6px}table.csw td:first-child{max-width:none;font-size:13px}}.csw td b{font-weight:600}.csw td small{display:block;font-size:10px;opacity:.75;font-weight:500}.csw .gr td{color:#667085}
 /* v53: cascada de pedidos a venta */
 nav .wrap{grid-template-columns:repeat(7,minmax(0,1fr))!important}.tab{font-size:11px!important}
 .cseg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:14px}.cseg button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px;font:600 13px var(--body);color:var(--muted);cursor:pointer}.cseg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -526,20 +531,30 @@ function cascLeerRCV(txt){
 /* ======================= v53: Cascada de pedidos a venta ======================= */
 /* v57: período fijo pedido por gerencia (pedidos del 1 al 4 de diciembre, facturas y notas de crédito hasta el 9), por día. null = libre. */
 /* v60: por DÍA DE DESPACHO (día en que salió la factura): despachos del 3, 4, 7 y 9 de diciembre = pedidos del 1 al 4. */
-var CAS_FIJO={desp:true,dias:["2026-12-03","2026-12-04","2026-12-07","2026-12-09","2026-12-10","2026-12-11","2026-12-14","2026-12-15","2026-12-16","2026-12-17","2026-12-18","2026-12-21","2026-12-22","2026-12-23"],corte:"2026-12-23",curso:"2026-12-23",parcial:["2026-12-22","2026-12-23"]};
-var CAS={per:CAS_FIJO?"dia":"semana",ref:CAS_FIJO?CAS_FIJO.dias[0]:"",mon:"ambos",d:null,err:"",car:false,abierto:{},vend:null,up:null,key:""};
+var CAS_FIJO={desp:true,dias:["2026-12-03","2026-12-04","2026-12-07","2026-12-09","2026-12-10","2026-12-11","2026-12-14","2026-12-15","2026-12-16","2026-12-17","2026-12-18","2026-12-21","2026-12-22","2026-12-23"],corte:"2026-12-24",parcial:["2026-12-22","2026-12-23"]};
+/* v72: la COCH se mira por semana (pedido de Felipe). Semana 1 = primera semana con despachos de diciembre; se arman solas desde CAS_FIJO.dias. */
+var CSEM=CAS_FIJO?CAS_FIJO.dias.reduce(function(L,f){var d=new Date(f+"T12:00:00"),l=new Date(d);l.setDate(d.getDate()-(d.getDay()+6)%7);var k=l.getTime(),u=L[L.length-1];if(!u||u.k!==k)L.push(u={k:k,n:L.length+1,dias:[]});u.dias.push(f);return L},[]):[];
+var CAS={sem:{},per:CAS_FIJO?"todo":"semana",ref:CAS_FIJO?CAS_FIJO.dias[0]:"",mon:"ambos",d:null,err:"",car:false,abierto:{},vend:null,up:null,key:""};
 function cIso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function cD(f){return new Date(f+"T12:00:00")}
 function cSum(f,n){var d=cD(f);d.setDate(d.getDate()+n);return cIso(d)}
-function cRango(){var r=CAS.ref||hoyL(),d=cD(r);if(CAS.per==="todo"&&CAS_FIJO)return [CAS_FIJO.dias[0],CAS_FIJO.dias[CAS_FIJO.dias.length-1]];if(CAS.per==="dia")return [r,r];
+function cRango(){var r=CAS.ref||hoyL(),d=cD(r);if(CAS.per==="todo"&&CAS_FIJO)return [CAS_FIJO.dias[0],CAS_FIJO.dias[CAS_FIJO.dias.length-1]];if(CAS.per==="sem"&&CAS_FIJO)return cSemR(cSemDe(CAS.ref));if(CAS.per==="dia")return [r,r];
   if(CAS.per==="semana"){var a=cSum(r,-((d.getDay()+6)%7));return [a,cSum(a,6)]}
   var a2=r.slice(0,8)+"01",e=new Date(d.getFullYear(),d.getMonth()+1,0);return [a2,cIso(e)]}
 function cMover(n){var r=CAS.ref||hoyL();if(CAS.per==="dia")CAS.ref=cSum(r,n);else if(CAS.per==="semana")CAS.ref=cSum(r,7*n);else{var d=cD(r);d.setDate(1);d.setMonth(d.getMonth()+n);CAS.ref=cIso(d)}cargarCas()}
 function cTxtRango(){var R=cRango(),f=function(x){var d=cD(x);return d.getDate()+" "+MESES[d.getMonth()].slice(0,3)};
   if(CAS.per==="dia")return fechaL(R[0]);if(CAS.per==="mes")return MESES[cD(R[0]).getMonth()].replace(/^./,function(c){return c.toUpperCase()})+" "+R[0].slice(0,4);return "Semana "+f(R[0])+" al "+f(R[1])}
 function fechaL(f){var d=cD(f),D=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];return D[d.getDay()].replace(/^./,function(c){return c.toUpperCase()})+" "+d.getDate()+" de "+MESES[d.getMonth()]}
-function cargarCas(){var R=cRango(),k=R.join("|");CAS.key=k;CAS.car=true;CAS.err="";if(VIEW==="cascada")render();
-  api("getCascada",R).then(function(d){if(CAS.key!==k)return;CAS.d=d;CAS.car=false;if(VIEW==="cascada")render()},function(e){if(CAS.key!==k)return;CAS.car=false;CAS.err=(e&&e.message)||"No se pudo cargar.";if(VIEW==="cascada")render()})}
+function cSemDe(f){return CSEM.filter(function(w){return w.dias.indexOf(f)>=0})[0]||CSEM[0]}
+function cSemR(w){return [w.dias[0],w.dias[w.dias.length-1]]}
+function cSemT(w){var a=cD(w.dias[0]).getDate(),b=cD(w.dias[w.dias.length-1]).getDate();return a===b?""+a:a+" al "+b}
+function cargarCas(fz){var R=cRango(),k=R.join("|");CAS.key=k;CAS.err="";if(fz)CAS.sem={};
+  if(CAS_FIJO&&CAS.sem[k]){CAS.d=CAS.sem[k];CAS.car=false;if(VIEW==="cascada")render();cargarSem();return}
+  CAS.car=true;if(VIEW==="cascada")render();
+  api("getCascada",R).then(function(d){CAS.sem[k]=d;if(CAS.key!==k)return;CAS.d=d;CAS.car=false;if(VIEW==="cascada")render();cargarSem()},function(e){if(CAS.key!==k)return;CAS.car=false;CAS.err=(e&&e.message)||"No se pudo cargar.";if(VIEW==="cascada")render()})}
+/* v72: trae de a una las semanas que falten, para la comparación */
+function cargarSem(){if(!CAS_FIJO||CAS.semC)return;var f=CSEM.filter(function(w){return !CAS.sem[cSemR(w).join("|")]})[0];if(!f)return;var R=cSemR(f),k=R.join("|"),S=CAS.sem;CAS.semC=true;CAS.semE="";
+  api("getCascada",R).then(function(d){CAS.semC=false;S[k]=d;var y=window.scrollY;if(VIEW==="cascada"){render();window.scrollTo(0,y)}cargarSem()},function(e){CAS.semC=false;CAS.semE=(e&&e.message)||"No se pudo cargar.";if(VIEW==="cascada")render()})}
 function cM(n){var a=Math.abs(n);return (n<0?"−":"")+(a>=1e6?"$"+(a/1e6).toFixed(1).replace(".",",")+"M":"$"+Math.round(a/1e3).toLocaleString("es-CL")+"k")}
 function cP(n,P){return P?(Math.abs(n)/P*100).toFixed(1).replace(".",",")+"%":"—"}
 function cVal(n,P,neg){var s=neg?"−":"";if(CAS.mon==="pesos")return s+$(Math.abs(n));if(CAS.mon==="pct")return s+cP(n,P);return s+$(Math.abs(n))+" · "+cP(n,P)}
@@ -586,20 +601,45 @@ function cSups(d){var V=d.vend||[],sups=(d.sups||[]).slice();V.forEach(function(
     h+=cFila((ab?"▾ ":"▸ ")+esc(s),cSuma(L),"cl",' data-csup="'+esc(s)+'"');
     if(ab)L.sort(function(a,b){return b.P-a.P}).forEach(function(v){h+=cFila(esc(v.n)+(v.terr?' <span class="sub">'+v.terr+"</span>":""),v,"cl vd",' data-cvend="'+esc(v.terr||v.n)+'"')})});
   return h+cFila("Total FEVAL",d.tot,"tot")+"</table>"}
+/* v72: pérdida = crédito + quiebre + rechazos (NC). Lo reingresado, por aclarar y por facturar se muestra aparte: no es pérdida confirmada. */
+function cPer(o){return o.C+o.Q+o.RT}
+function cGris(o){return o.RI+o.D+o.PE}
+function cSemO(w){var d=CAS.sem[cSemR(w).join("|")];if(!d)return null;if(!CAS.vend)return d.tot;return (d.vend||[]).filter(function(x){return (x.terr||x.n)===CAS.vend})[0]||cSuma([])}
+var CPC={C:"#c9962d",Q:"#7d5210",RT:"#c8372d"};
+function cSemanas(){if(!CAS_FIJO||!CSEM.length)return "";var O=CSEM.map(cSemO),ok=O.filter(Boolean),sel=CAS.per==="sem"?cSemDe(CAS.ref).n:0,falta=O.length-ok.length;
+  if(falta)return '<section class="card"><h3>Semana a semana</h3><p class="sub">'+(CAS.semE?esc(CAS.semE)+' <button type="button" class="back" data-act="semR">Reintentar</button>':"Calculando las semanas… "+ok.length+" de "+O.length)+"</p></section>";
+  var T=cSuma(O),mx=Math.max.apply(null,O.map(function(o){return o.P?cPer(o)/o.P:0}).concat([0.01]));
+  var cel=function(v,P,tot,neg){var a=CAS.mon==="pct"?"":cM(v),b=CAS.mon==="pesos"?"":cP(v,P);return '<td class="'+(neg?"neg":"")+'">'+(a?"<b>"+a+"</b>":"")+(a&&b?"<small>"+b+"</small>":b?"<b>"+b+"</b>":"")+"</td>"};
+  var fila=function(nm,g,cls,neg){return '<tr class="'+(cls||"")+'"><td>'+nm+"</td>"+O.map(function(o){return cel(g(o),o.P,false,neg)}).join("")+cel(g(T),T.P,true,neg)+"</tr>"};
+  var h='<section class="card"><div class="th"><h3>Pérdida por semana</h3><span class="hint">% de lo pedido</span></div><div class="cleg"><span><i style="background:'+CPC.C+'"></i>Crédito</span><span><i style="background:'+CPC.Q+'"></i>Quiebre</span><span><i style="background:'+CPC.RT+'"></i>Rechazos (NC)</span></div>'+
+    O.map(function(o,i){var w=CSEM[i],p=o.P?cPer(o)/o.P:0;return '<button type="button" class="csb'+(sel===w.n?" on":"")+'" data-csem="'+w.n+'"><span class="a"><b>Semana '+w.n+"</b><small>"+cSemT(w)+" dic</small></span><span class=\"b\">"+["C","Q","RT"].map(function(k){return '<i style="width:'+(o.P?Math.max(0,o[k])/o.P/mx*100:0).toFixed(2)+"%;background:"+CPC[k]+'"></i>'}).join("")+'</span><span class="c"><b>'+cP(cPer(o),o.P)+"</b><small>"+cM(cPer(o))+"</small></span></button>"}).join("")+
+    '<span class="hint">Toca una semana para ver su cascada. Pérdida: crédito + quiebre + rechazos con nota de crédito.</span></section>';
+  h+='<section class="card"><h3>Semana a semana</h3><div class="tw"><table class="ctab csw"><tr><th>Neto</th>'+CSEM.map(function(w){return "<th>Sem "+w.n+"<br>"+cSemT(w)+"</th>"}).join("")+"<th>Total</th></tr>"+
+    fila("Pedidos",function(o){return o.P},"sb")+fila("Crédito",function(o){return o.C},"",1)+fila("Quiebre",function(o){return o.Q},"",1)+fila("Rechazos (NC)",function(o){return o.RT},"",1)+fila("Pérdida",cPer,"sb",1)+fila("No confirmada",cGris,"gr")+fila("Venta",function(o){return o.F-o.RT},"sb")+
+    '</table></div><span class="hint">«No confirmada»: pedidos ingresados de nuevo otro día, por facturar o con diferencia por aclarar. Pedidos = pérdida + no confirmada + venta.</span></section>';
+  var M={};O.forEach(function(o){Object.keys(o.R||{}).forEach(function(k){var n=/^sin motivo/i.test(k)?"Sin motivo registrado":/^(parcial · )?otros?$/i.test(k)?"Otros motivos":CMOT[k]||k.replace(/^Parcial · /,"Parcial: ");M[n]=M[n]||0;M[n]+=o.R[k]})});
+  var val=function(o,n){return Object.keys(o.R||{}).reduce(function(a,k){var m=/^sin motivo/i.test(k)?"Sin motivo registrado":/^(parcial · )?otros?$/i.test(k)?"Otros motivos":CMOT[k]||k.replace(/^Parcial · /,"Parcial: ");return a+(m===n?o.R[k]:0)},0)};
+  var K=Object.keys(M).filter(function(k){return Math.round(M[k])}).sort(function(a,b){var u=function(x){return x==="Sin motivo registrado"?2:x==="Otros motivos"?1:0};return u(a)-u(b)||M[b]-M[a]});
+  var KX=K.filter(function(k){return k!=="Sin motivo registrado"&&k!=="Otros motivos"}).slice(8);if(KX.length){K=K.filter(function(k){return KX.indexOf(k)<0});if(K.indexOf("Otros motivos")<0)K.splice(K.indexOf("Sin motivo registrado")<0?K.length:K.indexOf("Sin motivo registrado"),0,"Otros motivos")}
+  var val0=val;val=function(o,n){return val0(o,n)+(n==="Otros motivos"?KX.reduce(function(a,k){return a+val0(o,k)},0):0)};
+  if(K.length)h+='<section class="card"><h3>Motivos de rechazo por semana</h3><div class="tw"><table class="ctab csw"><tr><th>Motivo (NC)</th>'+CSEM.map(function(w){return "<th>Sem "+w.n+"</th>"}).join("")+"<th>Total</th></tr>"+K.map(function(k){return fila(esc(k),function(o){return val(o,k)})}).join("")+fila("Rechazos",function(o){return o.RT},"sb",1)+"</table></div></section>";
+  if(!CAS.vend){var S=[];CSEM.forEach(function(w){(CAS.sem[cSemR(w).join("|")].vend||[]).forEach(function(v){if(v.sup&&S.indexOf(v.sup)<0)S.push(v.sup)})});
+    if(S.length)h+='<section class="card"><div class="th"><h3>Pérdida por supervisor</h3><span class="hint">% de lo pedido</span></div><div class="tw"><table class="ctab csw"><tr><th>Supervisor</th>'+CSEM.map(function(w){return "<th>Sem "+w.n+"</th>"}).join("")+"<th>Total</th></tr>"+S.map(function(n){var L=CSEM.map(function(w){return cSuma((CAS.sem[cSemR(w).join("|")].vend||[]).filter(function(v){return v.sup===n}))}),t=cSuma(L);return "<tr><td>"+esc(n)+"</td>"+L.concat([t]).map(function(o){return cel(cPer(o),o.P,false,1)}).join("")+"</tr>"}).join("")+"</table></div></section>"}
+  return h}
 function cUpload(){if(ROL==="fin")return "";var u=CAS.up;
   return '<section class="card cup"><div class="th"><h3>Cargar informes de Disvet</h3></div><p class="sub" style="margin:0">Elige los archivos (puedes elegir varios a la vez): <b>Listado de Pedidos</b>, <b>QUIEBRE</b>, <b>INF_DIARIO</b> y el <b>Registro de Ventas del SII</b> (CSV, trae las notas de crédito). Se leen en el teléfono o el computador y solo se suben los datos. Si subes el mismo informe dos veces, no se duplica.</p>'+
   '<input type="file" id="cfile" accept=".xlsx,.xls,.csv" multiple>'+(u?'<ul>'+u.map(function(x){return "<li>"+esc(x)+"</li>"}).join("")+"</ul>":"")+"</section>"}
 function cEstado(d){var u=d.ult||{},f=function(x){return x?x.slice(8)+"/"+x.slice(5,7):"—"};
   var nc=d.usaNC?" Rechazos = <b>notas de crédito del SII</b> ("+(d.nNC||0)+" en el período), con el motivo que marcó el transportista en FEVAL GO."+(d.refac&&d.refac.n?" "+d.refac.n+" refacturaciones (factura anulada y emitida de nuevo por el mismo monto, "+cM(d.refac.m)+") no cuentan como rechazo.":"")+(d.ctl&&d.ctl.sinNC?' <b style="color:var(--bad)">Control: '+cM(d.ctl.sinNC)+" rechazados en ruta todavía sin nota de crédito.</b>":""):" Rechazos según FEVAL GO (falta cargar el Registro de Ventas del SII para usar las notas de crédito).";
-  return '<p class="hint" style="margin-top:10px">Datos cargados hasta: pedidos '+f(u.ped)+" · quiebre "+f(u.qui)+" · facturas "+f(u.fac)+" · notas de crédito "+f(u.nc)+"."+nc+" Montos netos (sin IVA). Se cuenta por fecha del pedido: cada pedido se sigue hasta su factura (1 a 6 días después) y su entrega en FEVAL GO."+
+  return '<p class="hint" style="margin-top:10px">Datos cargados hasta: pedidos '+f(u.ped)+" · quiebre "+f(u.qui)+" · facturas "+f(u.fac)+" · notas de crédito "+f(u.nc)+"."+nc+" Montos netos (sin IVA). Se cuenta por día de despacho: cada pedido se sigue hasta su factura (1 a 6 días después) y su entrega en FEVAL GO."+
   (d.reing&&d.reing.n?" <b>"+d.reing.n+" pedidos ("+cM(d.reing.m)+") se ingresaron de nuevo otro día</b> para el mismo cliente: salen como «Reingresado otro día» (no es crédito) y se venden en el pedido nuevo. Los pedidos ingresados quedan igual que en Disvet.":"")+(d.sinPed&&d.sinPed.n?" "+d.sinPed.n+" facturas del período no encontraron su pedido ("+cM(d.sinPed.m)+"): falta cargar el Listado de Pedidos de esos días.":"")+(d.rep&&!d.rep.ok?' <b style="color:var(--bad)">'+esc(d.rep.err)+"</b>":"")+"</p>"}
 function cSelFijo(){var F=CAS_FIJO,DS=["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"],u=F.dias[F.dias.length-1],c=F.corte;
-  return '<div class="cseg">'+F.dias.map(function(f){return '<button type="button" data-cdia="'+f+'" class="'+(CAS.per==="dia"&&CAS.ref===f?"on":"")+'">'+DS[cD(f).getDay()]+" "+cD(f).getDate()+"</button>"}).join("")+
-    '<button type="button" data-cdia="todo" class="'+(CAS.per==="todo"?"on":"")+'">'+(F.desp?"Total":cD(F.dias[0]).getDate()+" al "+cD(u).getDate())+"</button></div>"+
-    '<div class="cper" style="justify-content:center"><span>'+(CAS.per==="todo"?(F.desp?"Despachos del ":"Pedidos del ")+cD(F.dias[0]).getDate()+" al "+cD(u).getDate()+" de "+MESES[cD(u).getMonth()]:(F.desp?"Despacho del ":"Pedidos del ")+fechaL(CAS.ref).replace(/^./,function(x){return x.toLowerCase()}))+'</span></div>'+
+  var sw=CAS.per==="todo"?null:cSemDe(CAS.ref);
+  return '<div class="cseg csm"><button type="button" data-cdia="todo" class="'+(CAS.per==="todo"?"on":"")+'">Todas las semanas</button>'+CSEM.map(function(w){return '<button type="button" data-csem="'+w.n+'" class="'+(sw&&sw.n===w.n?"on":"")+'">Semana '+w.n+"<small>"+cSemT(w)+"</small></button>"}).join("")+"</div>"+
+    (sw?'<div class="cseg cdd"><button type="button" data-csem="'+sw.n+'" class="'+(CAS.per==="sem"?"on":"")+'">Toda la semana</button>'+sw.dias.map(function(f){return '<button type="button" data-cdia="'+f+'" class="'+(CAS.per==="dia"&&CAS.ref===f?"on":"")+'">'+DS[cD(f).getDay()]+" "+cD(f).getDate()+"</button>"}).join("")+"</div>":"")+
+    '<div class="cper" style="justify-content:center"><span>'+(CAS.per==="todo"?"Despachos del "+cD(F.dias[0]).getDate()+" al "+cD(u).getDate()+" de "+MESES[cD(u).getMonth()]:CAS.per==="sem"?"Semana "+sw.n+": despachos del "+cSemT(sw)+" de "+MESES[cD(sw.dias[0]).getMonth()]:"Despacho del "+fechaL(CAS.ref).replace(/^./,function(x){return x.toLowerCase()}))+'</span></div>'+
     '<p class="hint" style="text-align:center;margin:2px 0 0">'+(F.desp?"Cada pedido cuenta en el día que salió su factura; los no facturados, en el día que les tocaba salir. Notas de crédito hasta el ":"Facturas y notas de crédito hasta el ")+cD(c).getDate()+" de "+MESES[cD(c).getMonth()]+"</p>"+
-    (F.curso&&(CAS.per==="todo"||CAS.ref===F.curso)?'<div class="cnota i" style="margin-top:8px"><b>El '+cD(F.curso).getDate()+' está en ruta:</b> faltan los rechazos del día, así que su venta todavía va a bajar.</div>':"")+
-    (F.parcial&&(CAS.per==="todo"||F.parcial.indexOf(CAS.ref)>=0)?'<div class="cnota i" style="margin-top:8px"><b>Quiebre parcial en el '+F.parcial.map(function(x){return cD(x).getDate()}).join(" y ")+':</b> faltan 63 pedidos por revisar en Disvet. Por ahora ese monto aparece en «Diferencia por aclarar» o «Crédito».</div>':"")}
+    (F.parcial&&(CAS.per==="todo"||(CAS.per==="sem"?sw.dias.some(function(x){return F.parcial.indexOf(x)>=0}):F.parcial.indexOf(CAS.ref)>=0))?'<div class="cnota i" style="margin-top:8px"><b>La semana '+cSemDe(F.parcial[0]).n+' todavía no está cerrada:</b> falta quiebre del '+F.parcial.map(function(x){return cD(x).getDate()}).join(" y ")+' y notas de crédito del 23. Su pérdida va a subir.</div>':"")}
 function vCasc(){var d=CAS.d,h=(CAS_FIJO?cSelFijo():'<div class="cseg">'+[["dia","Día"],["semana","Semana"],["mes","Mes"]].map(function(x){return '<button type="button" data-cper="'+x[0]+'" class="'+(CAS.per===x[0]?"on":"")+'">'+x[1]+"</button>"}).join("")+"</div>"+
   '<div class="cper"><button type="button" data-cmov="-1" aria-label="Anterior">‹</button><span>'+cTxtRango()+'</span><button type="button" data-cmov="1" aria-label="Siguiente">›</button></div>')+
   '<div class="cmon">'+[["ambos","$ y %"],["pesos","Solo $"],["pct","Solo %"]].map(function(x){return '<button type="button" data-cmon="'+x[0]+'" class="'+(CAS.mon===x[0]?"on":"")+'">'+x[1]+"</button>"}).join("")+"</div>";
@@ -611,12 +651,13 @@ function vCasc(){var d=CAS.d,h=(CAS_FIJO?cSelFijo():'<div class="cseg">'+[["dia"
   if(!o.P)return h+'<section class="card"><h3>Sin pedidos cargados en este período</h3><p class="sub">Carga el Listado de Pedidos de Disvet de estos días (abajo) o elige otro período.</p></section>'+cUpload()+cEstado(d);
   var ven=o.F-o.RT,p=ven/o.P;
   if(tit)h+='<div style="margin-top:10px"><button type="button" class="back" data-cvend="">‹ Volver a FEVAL</button></div><h2 style="margin:4px 0 0">'+esc(tit)+"</h2>";
-  h+='<section class="chero"><div class="k">'+(tit?"VENTA NETA DEL VENDEDOR":"VENTA NETA REAL")+'</div><div class="r"><div><div class="n">'+cM(ven)+'</div><div class="p">de '+cM(o.P)+" pedidos<br>no llegaron a venta "+cM(o.P-ven)+'</div></div><div class="pc">'+Math.round(p*100)+"%</div></div></section>";
+  h+='<section class="chero"><div class="k">'+(tit?"VENTA NETA DEL VENDEDOR":"VENTA NETA REAL")+'</div><div class="r"><div><div class="n">'+cM(ven)+'</div><div class="p">de '+cM(o.P)+" pedidos<br>pérdida "+cM(cPer(o))+" · "+cP(cPer(o),o.P)+'</div></div><div class="pc">'+Math.round(p*100)+"%</div></div></section>";
+  if(CAS.per==="todo")h+=cSemanas();
   if(o.PE)h+='<div class="cnota i" style="margin-top:10px">'+cM(o.PE)+" de pedidos de los últimos 2 días hábiles todavía no tienen factura (es normal: Disvet factura 1 a 3 días después). Pasan solos a Facturación cuando cargues el INF_DIARIO.</div>";
   h+='<section class="card"><div class="th"><h3>COCH · Cause of Change</h3></div><span class="sub">Montos netos (sin IVA) · % sobre lo pedido · '+o.ped+" pedidos</span>"+
     '<div class="cleg"><span><i style="background:#0c2f66"></i>Totales</span><span><i style="background:#c9962d"></i>Crédito y quiebre</span><span><i style="background:#c8372d"></i>'+(CAS.d&&CAS.d.usaNC?"Notas de crédito":"Rechazos en la calle")+'</span><span><i style="background:#aab2bf"></i>No es pérdida confirmada</span></div>'+cSvg(o)+(o.RI&&o.P>o.RI?'<p class="hint" style="margin:8px 0 0">«Reingresado» son pedidos digitados de nuevo otro día para el mismo cliente. Sin contarlos, la venta llega al <b>'+cP(ven,o.P-o.RI)+"</b> de lo pedido.</p>":"")+"</section>";
-  h+=cPagos(o);
   h+='<section class="card"><h3>Detalle</h3>'+cTabla(o)+'<span class="hint">Crédito: pedidos que no se facturaron y no se explican por quiebre (en general, clientes bloqueados). Diferencia por aclarar: lo facturado no calza con lo pedido menos el quiebre (cambios de precio, productos cambiados); si es positiva, se facturó más de lo pedido.</span></section>';
+  h+=cPagos(o);
   if(!tit)h+='<section class="card"><div class="th"><h3>Por supervisor</h3><span class="hint">toca para abrir</span></div><div class="tw">'+cSups(d)+"</div></section>";
   return h+cUpload()+cEstado(d)}
 function cargarXLSX(){return window.XLSX?Promise.resolve():new Promise(function(ok,no){var s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";s.onload=ok;s.onerror=function(){no(new Error("Sin conexión para leer Excel."))};document.head.appendChild(s)})}
@@ -632,11 +673,13 @@ function cSubir(files){CAS.up=["Leyendo "+files.length+" archivo(s)…"];render(
       CAS.up=log.concat(["Subiendo…"]);render();var tareas=[],nom={ped:"Pedidos",qui:"Quiebre",fac:"Facturas",nc:"Notas de crédito"};
       ["ped","qui","fac","nc"].forEach(function(t){for(var i=0;i<all[t].length;i+=2500)tareas.push([t,all[t].slice(i,i+2500)])});
       var res={},seq=Promise.resolve();tareas.forEach(function(x){seq=seq.then(function(){return api("cargarCascada",x).then(function(r){var q=res[x[0]]||(res[x[0]]={n:0,a:0});q.n+=r.nuevos;q.a+=r.actualizados})})});
-      return seq.then(function(){CAS.up=log.concat(Object.keys(res).map(function(t){return "✓ "+nom[t]+": "+res[t].n+" nuevos, "+res[t].a+" actualizados"}));cargarCas()})})}).catch(function(e){CAS.up=(CAS.up||[]).concat(["✗ "+((e&&e.message)||e)]);render()})}
+      return seq.then(function(){CAS.up=log.concat(Object.keys(res).map(function(t){return "✓ "+nom[t]+": "+res[t].n+" nuevos, "+res[t].a+" actualizados"}));cargarCas(true)})})}).catch(function(e){CAS.up=(CAS.up||[]).concat(["✗ "+((e&&e.message)||e)]);render()})}
 document.addEventListener("change",function(e){if(e.target&&e.target.id==="cfile"&&e.target.files.length)cSubir(e.target.files)});
 
 document.addEventListener("click",function(e){var b,y=window.scrollY;
-  if((b=e.target.closest("[data-cdia]"))){var dd=b.dataset.cdia;if(dd==="todo")CAS.per="todo";else{CAS.per="dia";CAS.ref=dd}CAS.vend=null;cargarCas();return}
+  if((b=e.target.closest("[data-csem]"))){var ws=CSEM[+b.dataset.csem-1];CAS.per="sem";CAS.ref=ws.dias[0];cargarCas();window.scrollTo(0,0);return}
+  if((b=e.target.closest("[data-act=semR]"))){cargarSem();render();return}
+  if((b=e.target.closest("[data-cdia]"))){var dd=b.dataset.cdia;if(dd==="todo")CAS.per="todo";else{CAS.per="dia";CAS.ref=dd}cargarCas();return}
   if((b=e.target.closest("[data-cper]"))){CAS.per=b.dataset.cper;CAS.vend=null;cargarCas();return}
   if((b=e.target.closest("[data-cmov]"))){cMover(+b.dataset.cmov);return}
   if((b=e.target.closest("[data-cmon]"))){CAS.mon=b.dataset.cmon;render();window.scrollTo(0,y);return}
